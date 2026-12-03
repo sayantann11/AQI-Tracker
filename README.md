@@ -4,7 +4,7 @@
 
 AirScope India is a modern, high-precision, interactive air quality intelligence platform built specifically for the **National Capital Region (NCR)**—covering Delhi, Noida, Greater Noida, Gurugram, Faridabad, and Ghaziabad—with an architecture primed for pan-India expansion.
 
-Built for deployment as a **Render Web Service** (the Cloudflare worker in `worker/` is no longer needed), AirScope India delivers a zero-infrastructure-cost base (**₹0/month**) while maintaining scientific and legal integrity.
+Built for deployment on **Vercel** (see [`docs/VERCEL.md`](./docs/VERCEL.md); the Cloudflare worker in `worker/` and `render.yaml` are legacy), AirScope India delivers a zero-infrastructure-cost base (**₹0/month**) while maintaining scientific and legal integrity.
 
 ---
 
@@ -18,6 +18,7 @@ Built for deployment as a **Render Web Service** (the Cloudflare worker in `work
 - **SEO Locality Pages**: Pre-rendered static pages for `/delhi`, `/noida`, `/gurugram`, `/ghaziabad`, `/faridabad`, `/delhi/anand-vihar`, `/delhi/dwarka`, `/delhi/rohini` with Schema.org JSON-LD structured data.
 - **Zero CLS Monetization Architecture**: Pre-reserved display ad slots and an affiliate guide for certified HEPA purifiers and N95 respirators.
 - **One-Click Locality Sharing**: Formatted share cards for WhatsApp, X, and direct link copying.
+- **Viral tools on every locality page**: cigarette meter (Berkeley Earth 22 µg/m³ rule), activity traffic light, best 2 hours to open windows (CAMS hourly forecast), and a live 1080×1080 share card image (`/api/card`).
 
 ---
 
@@ -31,7 +32,7 @@ Built for deployment as a **Render Web Service** (the Cloudflare worker in `work
 | **Geospatial Mapping** | MapLibre GL JS + Carto Dark Matter Vector/Raster Tiles |
 | **Unit Testing** | Vitest (Automated NAQI math & normalizer test suite) |
 | **Backup data** | OpenAQ v3 + Open-Meteo CAMS model |
-| **Hosting Platform** | Render Web Service, free plan |
+| **Hosting Platform** | Vercel (ISR pages + serverless API in Mumbai) |
 | **Official Data Source** | CPCB CAAQMS via data.gov.in under GODL India License |
 
 ---
@@ -95,7 +96,7 @@ npm run build
 
 ## 🌐 Production Deployment
 
-Deploy as a **Render Web Service** (not a Static Site) so the server-side `/api/aqi` route can call the data providers with your secret keys. Full steps: [`docs/GO_LIVE.md`](./docs/GO_LIVE.md). A `render.yaml` Blueprint is included.
+Deploy on **Vercel**: import the GitHub repo, add the environment variables and the `airscope.online` domain. Full steps: [`docs/VERCEL.md`](./docs/VERCEL.md). City and locality pages are ISR (re-rendered every 15 minutes) so the live AQI number is in the HTML for Google and link previews.
 
 Data pipeline (all server-side, cached 10 min):
 1. **CPCB via data.gov.in**: official primary feed (`DATA_GOV_IN_API_KEY`).

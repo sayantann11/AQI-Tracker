@@ -6,7 +6,11 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind, ExternalLink, HelpCircle } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
-import { LiveStationAQI } from '@/components/LiveStationAQI';
+import { LiveAQISection } from '@/components/addons/LiveAQISection';
+import { shareQuery } from '@/lib/places';
+
+/** Re-render with fresh live data every 15 minutes (ISR). */
+export const revalidate = 900;
 
 interface LocalityPageProps {
   params: {
@@ -238,14 +242,14 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
       (u) => u.city === 'Delhi' && unmonitoredSlug(u.name) === locKey,
     );
     if (unmon) {
-      const title = `${unmon.name} AQI Today — Live Air Quality, PM2.5 & Pollution | Delhi | AirScope India`;
+      const title = `${unmon.name} AQI Today — Live Air Quality, PM2.5 & Pollution | Delhi`;
       const description = `${unmon.name} air quality index (AQI) today, estimated from the nearest CPCB/DPCC monitoring stations within 15 km. Live PM2.5, PM10 and health guidance for ${unmon.name}, South Delhi.`;
       const url = `${siteUrl}/delhi/${locKey}`;
       return {
         title,
         description,
         alternates: { canonical: url },
-        openGraph: { title, description, url, type: 'website' },
+        openGraph: { title, description, url, type: 'website', images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'place', id: locKey })}&format=og`, width: 1200, height: 630 }] },
         twitter: { card: 'summary_large_image', title, description },
       };
     }
@@ -265,6 +269,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
       description: editorial.description,
       url,
       type: 'website',
+      images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'station', id: station.id })}&format=og`, width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -275,7 +280,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
 }
 
 
-function UnmonitoredLocalityPage({ name, lat, lng, description }: { name: string; lat: number; lng: number; description: string }) {
+function UnmonitoredLocalityPage({ name, slug, lat, lng, description }: { name: string; slug: string; lat: number; lng: number; description: string }) {
   const url = `/?lat=${lat}&lng=${lng}&name=${encodeURIComponent(name)}`;
   return (
     <main className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black text-white">
@@ -285,6 +290,9 @@ function UnmonitoredLocalityPage({ name, lat, lng, description }: { name: string
         </nav>
         <h1 className="text-3xl md:text-4xl font-bold mb-4">{name} Air Quality (AQI) Today</h1>
         <p className="text-gray-300 mb-6">{description}</p>
+        <div className="mb-6">
+          <LiveAQISection target={{ kind: 'place', id: slug }} pagePath={`/delhi/${slug}`} title={`${name} AQI right now (estimate)`} />
+        </div>
         <div className="rounded-xl border border-white/10 bg-white/5 p-6 space-y-4">
           <p className="text-gray-200">
             There is no official CPCB station in {name}. We estimate live AQI here from the nearest monitoring stations.
@@ -317,6 +325,7 @@ export default function LocalityPage({ params }: LocalityPageProps) {
       return (
         <UnmonitoredLocalityPage
           name={unmon.name}
+          slug={locKey}
           lat={unmon.latitude}
           lng={unmon.longitude}
           description={unmon.description}
@@ -395,7 +404,12 @@ export default function LocalityPage({ params }: LocalityPageProps) {
           <span className="text-white font-medium">{station.name}</span>
         </nav>
 
-        <LiveStationAQI stationId={station.id} title={`${station.name} AQI right now`} />
+        <LiveAQISection
+          target={{ kind: 'station', id: station.id }}
+          pagePath={`/delhi/${locKey}`}
+          title={`${station.name} AQI right now`}
+          fallback={{ stationId: station.id }}
+        />
 
         {/* Hero Header */}
         <div className="space-y-4">

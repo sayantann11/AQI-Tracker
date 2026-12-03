@@ -197,7 +197,8 @@ export class CPCBProvider implements AQIDataProvider {
         try {
           response = await fetch(url.toString(), {
             headers: { Accept: 'application/json', 'User-Agent': 'AirScope-India/1.0' },
-            cache: 'no-store',
+            // Data cache (not no-store) so ISR pages can stay static on Vercel
+            next: { revalidate: 600 },
             signal: AbortSignal.timeout(45000),
           });
           if (response.ok) break;

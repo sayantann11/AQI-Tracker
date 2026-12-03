@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ShieldCheck, Wind, Sparkles, ExternalLink, Filter } from 'lucide-react';
+import { amazonLink } from '@/config/monetization';
 
 interface CleanAirProduct {
   id: string;
@@ -10,8 +11,8 @@ interface CleanAirProduct {
   brand: string;
   description: string;
   keySpecs: string[];
-  approxPriceINR: string;
-  affiliateUrl: string;
+  /** Amazon India product id. Prices are never hard-coded: Amazon only allows live prices from its API. */
+  asin: string;
   bestFor: string;
 }
 
@@ -23,8 +24,7 @@ const CLEAN_AIR_PRODUCTS: CleanAirProduct[] = [
     brand: 'Philips',
     description: 'CADR 300 m³/h with NanoProtect True HEPA filter capturing 99.97% particles down to 0.003 microns.',
     keySpecs: ['CADR: 300 m³/h', 'True HEPA H13', 'Real-time numerical PM2.5 display', 'Coverage up to 380 sq.ft'],
-    approxPriceINR: '₹9,999',
-    affiliateUrl: 'https://www.amazon.in/dp/B075R74347?tag=airscope-21',
+    asin: 'B075R74347',
     bestFor: 'Bedrooms and medium home offices during Delhi smog peak',
   },
   {
@@ -34,8 +34,7 @@ const CLEAN_AIR_PRODUCTS: CleanAirProduct[] = [
     brand: 'Coway',
     description: 'Long-life Green Anti-virus True HEPA filter with patented cartridge design for easy pre-filter washing.',
     keySpecs: ['CADR: 303 m³/h', 'Green True HEPA filter (8500 hrs)', 'Smart Air Quality Indicator', 'Ultra-quiet 22dB'],
-    approxPriceINR: '₹12,990',
-    affiliateUrl: 'https://www.amazon.in/dp/B08GLW6ZJ7?tag=airscope-21',
+    asin: 'B08GLW6ZJ7',
     bestFor: 'Durability, long filter lifespan, and low noise sleep mode',
   },
   {
@@ -45,8 +44,7 @@ const CLEAN_AIR_PRODUCTS: CleanAirProduct[] = [
     brand: '3M',
     description: 'NIOSH-certified N95 filtration media designed for high filtering efficiency against non-oil aerosols and PM2.5.',
     keySpecs: ['NIOSH N95 Certified', 'Electrostatically charged microfibers', 'Foldable vertical flat-fold design', 'Adjustable nose clip'],
-    approxPriceINR: '₹450',
-    affiliateUrl: 'https://www.amazon.in/dp/B08CRV7P3Z?tag=airscope-21',
+    asin: 'B08CRV7P3Z',
     bestFor: 'Daily outdoor commutes and public transit in Delhi NCR',
   },
   {
@@ -56,8 +54,7 @@ const CLEAN_AIR_PRODUCTS: CleanAirProduct[] = [
     brand: 'Airveda',
     description: 'High-precision laser sensor made in India with mobile app connectivity for real-time indoor air tracking.',
     keySpecs: ['Laser scattering PM2.5 & PM10 sensor', 'Calibrated against CPCB beta-attenuation monitors', 'Built-in rechargeable battery', 'Wi-Fi app sync'],
-    approxPriceINR: '₹6,499',
-    affiliateUrl: 'https://www.amazon.in/dp/B07CHW413M?tag=airscope-21',
+    asin: 'B07CHW413M',
     bestFor: 'Verifying that home and office air purifiers are actually working',
   },
 ];
@@ -91,7 +88,6 @@ export const AffiliateShowcase: React.FC = () => {
                   <span className="text-[10px] font-mono uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     {prod.category}
                   </span>
-                  <span className="text-xs font-mono font-bold text-white">{prod.approxPriceINR}</span>
                 </div>
 
                 <div>
@@ -120,12 +116,12 @@ export const AffiliateShowcase: React.FC = () => {
                 </div>
 
                 <a
-                  href={prod.affiliateUrl}
+                  href={amazonLink(prod.asin)}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                   className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-500/40 text-xs text-white font-medium transition-all"
                 >
-                  <span>Check Price & Details</span>
+                  <span>See price on Amazon</span>
                   <ExternalLink className="w-3.5 h-3.5 text-gray-400" />
                 </a>
               </div>

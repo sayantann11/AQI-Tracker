@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AQIDataManager } from '@/lib/providers/manager';
 
 export const dynamic = 'force-dynamic';
+/** CPCB can be slow; allow retries to finish on Vercel. */
+export const maxDuration = 60;
 
 const CACHE = 'public, s-maxage=300, stale-while-revalidate=600';
 

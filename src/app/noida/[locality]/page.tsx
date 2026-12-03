@@ -6,7 +6,11 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind, ExternalLink, HelpCircle } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
-import { LiveStationAQI } from '@/components/LiveStationAQI';
+import { LiveAQISection } from '@/components/addons/LiveAQISection';
+import { shareQuery } from '@/lib/places';
+
+/** Re-render with fresh live data every 15 minutes (ISR). */
+export const revalidate = 900;
 
 interface LocalityPageProps {
   params: {
@@ -83,6 +87,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
       description: editorial.description,
       url,
       type: 'website',
+      images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'station', id: station.id })}&format=og`, width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -170,7 +175,12 @@ export default function LocalityPage({ params }: LocalityPageProps) {
           <span className="text-white font-medium">{station.name}</span>
         </nav>
 
-        <LiveStationAQI stationId={station.id} title={`${station.name} AQI right now`} />
+        <LiveAQISection
+          target={{ kind: 'station', id: station.id }}
+          pagePath={`/noida/${params.locality.toLowerCase()}`}
+          title={`${station.name} AQI right now`}
+          fallback={{ stationId: station.id }}
+        />
 
         {/* Hero Header */}
         <div className="space-y-4">

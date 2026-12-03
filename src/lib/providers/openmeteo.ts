@@ -108,7 +108,7 @@ export class OpenMeteoProvider implements AQIDataProvider {
 
     const res = await fetch(url.toString(), {
       headers: { Accept: 'application/json' },
-      cache: 'no-store',
+      next: { revalidate: 600 }, // data cache keeps ISR pages static
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
