@@ -74,7 +74,7 @@ export class OpenAQProvider implements AQIDataProvider {
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     const res = await fetch(url.toString(), {
       headers: { 'X-API-Key': this.apiKey!, Accept: 'application/json' },
-      cache: 'no-store',
+      next: { revalidate: 600 }, // data cache keeps ISR pages static
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`OpenAQ HTTP ${res.status} on ${path}`);

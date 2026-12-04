@@ -6,7 +6,11 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
-import { LiveStationAQI } from '@/components/LiveStationAQI';
+import { LiveAQISection } from '@/components/addons/LiveAQISection';
+import { shareQuery } from '@/lib/places';
+
+/** Re-render with fresh live data every 15 minutes (ISR). */
+export const revalidate = 900;
 
 interface CityPageProps {
   params: {
@@ -181,6 +185,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
       description: cityInfo.description,
       url,
       type: 'website',
+      images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'city', id: params.city.toLowerCase() })}&format=og`, width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -249,7 +254,12 @@ export default function CityPage({ params }: CityPageProps) {
           <span className="text-white font-medium">{cityInfo.name}</span>
         </nav>
 
-        <LiveStationAQI city={cityInfo.name} title={`${cityInfo.name} AQI right now`} />
+        <LiveAQISection
+          target={{ kind: 'city', id: cityKey }}
+          pagePath={`/${cityKey}`}
+          title={`${cityInfo.name} AQI right now`}
+          fallback={{ city: cityInfo.name }}
+        />
 
         {/* City Hero */}
         <div className="space-y-4">

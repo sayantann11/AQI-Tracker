@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AQIDataManager } from '@/lib/providers/manager';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 /** GET /api/location?lat=..&lng=..&name=..&city=..  -> nearest real station or a labelled model estimate */
 export async function GET(request: NextRequest) {
