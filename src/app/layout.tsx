@@ -8,11 +8,11 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Delhi AQI Today – Live Air Quality & Pollution Map | AirScope India',
+    default: 'Delhi AQI Today – Live Air Quality Map | AirScope India',
     template: '%s | AirScope India',
   },
   description:
-    'Check Delhi AQI today with live readings from 20+ official CPCB/DPCC stations. Hyperlocal PM2.5, PM10, NO2 monitoring for Anand Vihar, Dwarka, Rohini, Noida, Gurugram, Faridabad & Ghaziabad.',
+    'Delhi AQI today from 20+ official CPCB/DPCC stations. Live PM2.5 and PM10 for Anand Vihar, Dwarka, Rohini, Noida, Gurugram, Ghaziabad and Faridabad.',
   keywords: [
     'Delhi AQI today',
     'Delhi air quality live',
@@ -44,13 +44,14 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'AirScope India',
-    title: 'Delhi AQI Today – Live Air Quality & Pollution Map | AirScope India',
+    images: [{ url: '/api/card?k=city&id=delhi&format=og', width: 1200, height: 630, alt: 'Delhi AQI today' }],
+    title: 'Delhi AQI Today – Live Air Quality Map | AirScope India',
     description:
       'Check Delhi AQI today with live readings from 20+ official CPCB/DPCC monitoring stations. Real-time PM2.5, PM10 for entire Delhi NCR.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Delhi AQI Today – Live Air Quality & Pollution Map | AirScope India',
+    title: 'Delhi AQI Today – Live Air Quality Map | AirScope India',
     description:
       'Check Delhi AQI today with live readings from 20+ official CPCB/DPCC monitoring stations.',
   },
