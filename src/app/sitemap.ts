@@ -45,6 +45,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.75,
   }));
 
+  const otherCityUrls: MetadataRoute.Sitemap = (['Gurugram', 'Ghaziabad', 'Faridabad'] as const).flatMap((city) =>
+    DELHI_NCR_STATIONS.filter((s) => s.city === city).map((station) => ({
+      url: `${siteUrl}/${city.toLowerCase()}/${station.slug}`,
+      lastModified: now,
+      changeFrequency: 'hourly' as const,
+      priority: 0.75,
+    }))
+  );
+
   // Learn / Knowledge Centre articles
   const learnArticles = [
     'what-is-aqi',
@@ -86,6 +95,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...delhiLocalityUrls,
     ...unmonDelhiUrls,
     ...noidaLocalityUrls,
+    ...otherCityUrls,
     ...learnUrls,
     ...staticPages,
   ];
