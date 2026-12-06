@@ -10,7 +10,7 @@ import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { shareQuery } from '@/lib/places';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
-export const revalidate = 900;
+export const revalidate = 300;
 
 interface CityPageProps {
   params: {
@@ -174,14 +174,15 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
   const url = `${siteUrl}/${params.city.toLowerCase()}`;
 
+  const shortTitle = `${cityInfo.name} AQI Today – Live Air Quality Index & PM2.5`;
   return {
-    title: cityInfo.title,
+    title: shortTitle,
     description: cityInfo.description,
     alternates: {
       canonical: url,
     },
     openGraph: {
-      title: cityInfo.title,
+      title: shortTitle,
       description: cityInfo.description,
       url,
       type: 'website',
@@ -189,7 +190,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
     },
     twitter: {
       card: 'summary_large_image',
-      title: cityInfo.title,
+      title: shortTitle,
       description: cityInfo.description,
     },
   };

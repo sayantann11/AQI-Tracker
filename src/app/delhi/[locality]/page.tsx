@@ -10,7 +10,7 @@ import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { shareQuery } from '@/lib/places';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
-export const revalidate = 900;
+export const revalidate = 300;
 
 interface LocalityPageProps {
   params: {
@@ -242,8 +242,8 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
       (u) => u.city === 'Delhi' && unmonitoredSlug(u.name) === locKey,
     );
     if (unmon) {
-      const title = `${unmon.name} AQI Today — Live Air Quality, PM2.5 & Pollution | Delhi`;
-      const description = `${unmon.name} air quality index (AQI) today, estimated from the nearest CPCB/DPCC monitoring stations within 15 km. Live PM2.5, PM10 and health guidance for ${unmon.name}, South Delhi.`;
+      const title = `${unmon.name} AQI Today – Live PM2.5 & Air Quality, Delhi`;
+      const description = `${unmon.name} AQI today, estimated from the nearest CPCB/DPCC stations within 15 km. Live PM2.5, cigarette meter and best time to open windows in ${unmon.name}, Delhi.`;
       const url = `${siteUrl}/delhi/${locKey}`;
       return {
         title,
@@ -258,14 +258,15 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
 
   const url = `${siteUrl}/delhi/${locKey}`;
 
+  const shortTitle = `${station.name} AQI Today – Live PM2.5 & Air Quality, Delhi`;
   return {
-    title: editorial.title,
+    title: shortTitle,
     description: editorial.description,
     alternates: {
       canonical: url,
     },
     openGraph: {
-      title: editorial.title,
+      title: shortTitle,
       description: editorial.description,
       url,
       type: 'website',
@@ -273,7 +274,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
     },
     twitter: {
       card: 'summary_large_image',
-      title: editorial.title,
+      title: shortTitle,
       description: editorial.description,
     },
   };
