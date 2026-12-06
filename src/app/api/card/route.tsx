@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { getSnapshotForTarget } from '@/lib/server/live';
+import type { AQISnapshot } from '@/lib/server/live';
 import { cigarettesPerDay, findBestWindow, formatHour } from '@/lib/aqi/exposure';
 import { SITE_URL } from '@/lib/site';
 
@@ -20,8 +20,20 @@ export async function GET(request: Request) {
   const width = og ? 1200 : 1080;
   const height = og ? 630 : 1080;
 
-  const s = await getSnapshotForTarget(kind, id);
-  if (!s) return new Response('Not found', { status: 404 });
+  // The snapshot comes from our own cached Node route (60 s budget, CDN cached) because the edge runtime only has 25 s
+  // and a cold upstream fetch can take longer than that.
+  let s: AQISnapshot;
+  try {
+    const origin = new URL(request.url).origin;
+    const res = await fetch(`${origin}/api/snapshot?k=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`, {
+      signal: AbortSignal.timeout(22000),
+    });
+    if (res.status === 404) return new Response('Not found', { status: 404 });
+    if (!res.ok) return new Response('Data temporarily unavailable', { status: 503 });
+    s = (await res.json()).snapshot;
+  } catch {
+    return new Response('Data temporarily unavailable', { status: 503 });
+  }
 
   const cig = cigarettesPerDay(s.pm25);
   const win = findBestWindow(s.forecast);
