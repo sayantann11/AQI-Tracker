@@ -224,12 +224,9 @@ const LOCALITY_EDITORIAL: Record<
 
 const unmonitoredSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** Pages are generated on first request (then cached 5 minutes) so they are always rendered with live data, never with empty build-time data. */
 export async function generateStaticParams() {
-  const delhiStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Delhi');
-  const unmon = POPULAR_UNMONITORED_LOCALITIES
-    .filter((u) => u.city === 'Delhi')
-    .map((u) => ({ locality: unmonitoredSlug(u.name) }));
-  return [...delhiStations.map((s) => ({ locality: s.slug })), ...unmon];
+  return [];
 }
 
 export async function generateMetadata({ params }: LocalityPageProps): Promise<Metadata> {

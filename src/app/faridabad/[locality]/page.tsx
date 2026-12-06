@@ -37,9 +37,9 @@ const FARIDABAD_EDITORIAL = new Proxy({} as Record<string, { title: string; desc
   },
 });
 
+/** Pages are generated on first request (then cached 5 minutes) so they are always rendered with live data, never with empty build-time data. */
 export async function generateStaticParams() {
-  const faridabadStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Faridabad');
-  return faridabadStations.map((s) => ({ locality: s.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: LocalityPageProps): Promise<Metadata> {
