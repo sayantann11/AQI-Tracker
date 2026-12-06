@@ -10,7 +10,7 @@ import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { shareQuery } from '@/lib/places';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
-export const revalidate = 900;
+export const revalidate = 300;
 
 interface LocalityPageProps {
   params: {
@@ -76,14 +76,15 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
 
   const url = `${siteUrl}/noida/${locKey}`;
 
+  const shortTitle = `${station.name} Noida AQI Today – Live PM2.5 & Air Quality`;
   return {
-    title: editorial.title,
+    title: shortTitle,
     description: editorial.description,
     alternates: {
       canonical: url,
     },
     openGraph: {
-      title: editorial.title,
+      title: shortTitle,
       description: editorial.description,
       url,
       type: 'website',
@@ -91,7 +92,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
     },
     twitter: {
       card: 'summary_large_image',
-      title: editorial.title,
+      title: shortTitle,
       description: editorial.description,
     },
   };
