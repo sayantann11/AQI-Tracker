@@ -37,9 +37,9 @@ const GURUGRAM_EDITORIAL = new Proxy({} as Record<string, { title: string; descr
   },
 });
 
+/** Pages are generated on first request (then cached 5 minutes) so they are always rendered with live data, never with empty build-time data. */
 export async function generateStaticParams() {
-  const gurugramStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Gurugram');
-  return gurugramStations.map((s) => ({ locality: s.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: LocalityPageProps): Promise<Metadata> {

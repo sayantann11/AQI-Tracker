@@ -62,9 +62,9 @@ const NOIDA_EDITORIAL: Record<
   },
 };
 
+/** Pages are generated on first request (then cached 5 minutes) so they are always rendered with live data, never with empty build-time data. */
 export async function generateStaticParams() {
-  const noidaStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Noida');
-  return noidaStations.map((s) => ({ locality: s.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: LocalityPageProps): Promise<Metadata> {

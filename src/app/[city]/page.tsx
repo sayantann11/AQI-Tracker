@@ -158,14 +158,9 @@ const CITY_DATA: Record<
   },
 };
 
+/** Pages are generated on first request (then cached 5 minutes) so they are always rendered with live data, never with empty build-time data. */
 export async function generateStaticParams() {
-  return [
-    { city: 'delhi' },
-    { city: 'noida' },
-    { city: 'gurugram' },
-    { city: 'ghaziabad' },
-    { city: 'faridabad' },
-  ];
+  return [];
 }
 
 export async function generateMetadata({ params }: CityPageProps): Promise<Metadata> {
