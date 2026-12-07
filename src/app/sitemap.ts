@@ -97,6 +97,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1.0,
     },
     {
+      url: `${siteUrl}/embed`,
+      lastModified: new Date('2026-12-07T00:00:00.000Z'),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
       url: `${siteUrl}/air-purifier-calculator`,
       lastModified: new Date('2026-12-07T00:00:00.000Z'),
       changeFrequency: 'monthly',
