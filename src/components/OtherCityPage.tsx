@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { ShopLinks } from '@/components/ShopLinks';
 import type { StationMeasurement } from '@/types/aqi';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
@@ -167,6 +168,10 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
             </div>
           ))}
         </div>
+
+        {summary && summary.avgAqi !== null && summary.avgAqi > 200 && (
+          <ShopLinks title={`Recommended purifiers and N95 masks for ${city.name}`} />
+        )}
 
         <div className="pt-4 border-t border-white/10 space-y-3">
           <h3 className="text-sm font-bold text-white">More air quality pages</h3>

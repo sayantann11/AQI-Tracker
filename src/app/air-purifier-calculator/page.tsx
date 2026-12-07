@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
+import { ShopLinks } from '@/components/ShopLinks';
 import { PurifierCalculator } from '@/components/PurifierCalculator';
 import { getSiteUrl } from '@/lib/site';
 
@@ -108,6 +109,8 @@ export default function AirPurifierCalculatorPage() {
             </ul>
           </div>
         </section>
+
+        <ShopLinks />
 
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-white">Frequently asked questions</h2>
