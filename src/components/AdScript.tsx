@@ -1,20 +1,20 @@
 'use client';
 
-import Script from 'next/script';
 import { usePathname } from 'next/navigation';
+import { ADSENSE_CLIENT_ID } from '@/lib/adsense';
 
-/** Loads the AdSense library only when ads are switched on, and never inside the /embed widget iframes. */
+/**
+ * AdSense library tag, rendered in <head> so Google can verify the site. Skipped inside the /embed
+ * widget iframes. Whether ads actually show is still decided by AdSlot (needs NEXT_PUBLIC_ENABLE_ADS).
+ */
 export function AdScript() {
   const pathname = usePathname();
-  const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
-  if (process.env.NEXT_PUBLIC_ENABLE_ADS !== 'true' || !client || pathname?.startsWith('/embed/')) return null;
+  if (pathname?.startsWith('/embed/')) return null;
   return (
-    <Script
-      id="adsense-loader"
+    <script
       async
-      strategy="afterInteractive"
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
       crossOrigin="anonymous"
-      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`}
     />
   );
 }

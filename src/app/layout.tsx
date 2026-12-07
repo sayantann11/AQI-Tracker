@@ -111,6 +111,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://basemaps.cartocdn.com" />
         <link rel="dns-prefetch" href="https://photon.komoot.io" />
+        <AdScript />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
@@ -123,7 +124,6 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#090d12] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
         {children}
         <AdvisoryBanner />
-        <AdScript />
         {process.env.NEXT_PUBLIC_GA_ID && (
           <>
             <Script
