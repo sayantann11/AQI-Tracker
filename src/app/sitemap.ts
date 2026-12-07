@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
 import { localityPath, routedLocalities } from '@/lib/localities';
 import { getSiteUrl } from '@/lib/site';
+import { OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
@@ -18,6 +19,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: 'hourly',
     priority: 0.8,
   }));
+
+  // Cities outside NCR (live station data comes from the CPCB feed) and their areas
+  const otherCityUrls2: MetadataRoute.Sitemap = OTHER_CITIES.flatMap((c) => [
+    { url: `${siteUrl}/${c.key}`, lastModified: now, changeFrequency: 'hourly' as const, priority: 0.8 },
+    ...c.areas.map((a) => ({
+      url: `${siteUrl}/${c.key}/${areaSlug(a.name)}`,
+      lastModified: now,
+      changeFrequency: 'hourly' as const,
+      priority: 0.7,
+    })),
+  ]);
 
   // Delhi locality pages - derived from verified station registry
   const delhiStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Delhi');
@@ -97,6 +109,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     ...cityUrls,
+    ...otherCityUrls2,
     ...delhiLocalityUrls,
     ...unmonUrls,
     ...noidaLocalityUrls,

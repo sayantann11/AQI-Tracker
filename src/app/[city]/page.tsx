@@ -9,6 +9,8 @@ import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { CITY_ROUTE, localityPath, routedLocalities, stationPath } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
+import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
+import { OtherCityPage } from '@/components/OtherCityPage';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
 export const revalidate = 300;
@@ -165,6 +167,23 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: CityPageProps): Promise<Metadata> {
+  const other = OTHER_CITY_BY_KEY[params.city.toLowerCase()];
+  if (other) {
+    const url = `${siteUrl}/${other.key}`;
+    return {
+      title: other.title,
+      description: other.description,
+      alternates: { canonical: url },
+      openGraph: {
+        title: other.title,
+        description: other.description,
+        url,
+        type: 'website',
+        images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'city', id: other.key })}&format=og`, width: 1200, height: 630 }],
+      },
+      twitter: { card: 'summary_large_image', title: other.title, description: other.description },
+    };
+  }
   const cityInfo = CITY_DATA[params.city.toLowerCase()];
   if (!cityInfo) return {};
 
@@ -194,6 +213,8 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
 export default function CityPage({ params }: CityPageProps) {
   const cityKey = params.city.toLowerCase();
+  const other = OTHER_CITY_BY_KEY[cityKey];
+  if (other) return <OtherCityPage city={other} />;
   const cityInfo = CITY_DATA[cityKey];
 
   if (!cityInfo) {

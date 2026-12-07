@@ -8,20 +8,65 @@ import { placeSlug } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
 import { CITY_ROUTE, localityLabel, localityPath, nearbyLocalities, nearestStations } from '@/lib/localities';
 
+export interface EstimateNear {
+  key: string;
+  /** Already includes the city where useful, e.g. "Sector-51 Gurugram" */
+  label: string;
+  km: number;
+  agency: string;
+  href: string | null;
+}
+
+export interface EstimateViewProps {
+  name: string;
+  /** e.g. "Delhi" */
+  cityName: string;
+  /** First URL segment of the city page, e.g. "delhi" */
+  cityRoute: string;
+  path: string;
+  slug: string;
+  /** Title label, e.g. "Saket, Delhi" */
+  label: string;
+  description: string;
+  sources?: string;
+  near: EstimateNear[];
+  others: { name: string; href: string }[];
+}
+
+const stationLabel = (name: string, city: string) => (name.toLowerCase().includes(city.toLowerCase()) ? name : `${name}, ${city}`);
+
+/** Wrapper for the Delhi NCR areas: nearest stations come from the NCR registry. */
+export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLocality }) {
+  return (
+    <EstimatePageView
+      name={u.name}
+      cityName={u.city}
+      cityRoute={CITY_ROUTE[u.city]!}
+      path={localityPath(u)!}
+      slug={placeSlug(u.name)}
+      label={localityLabel(u)}
+      description={u.description}
+      sources={u.sources}
+      near={nearestStations(u.latitude, u.longitude, 3).map(({ station, km, path }) => ({
+        key: station.id,
+        label: stationLabel(station.name, station.city),
+        km,
+        agency: station.agency,
+        href: path,
+      }))}
+      others={nearbyLocalities(u, 8).map((o) => ({ name: o.name, href: localityPath(o)! }))}
+    />
+  );
+}
+
 /**
- * Page for a locality without its own CPCB station: live estimate from the nearest
+ * Page for an area without its own CPCB station: live estimate from the nearest
  * official stations, which stations it uses, local sources, nearby areas and an FAQ.
  */
-export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLocality }) {
+export function EstimatePageView({ name, cityName, cityRoute, path, slug, label, description, sources, near, others }: EstimateViewProps) {
   const siteUrl = getSiteUrl();
-  const slug = placeSlug(u.name);
-  const path = localityPath(u)!;
-  const cityRoute = CITY_ROUTE[u.city]!;
-  const label = localityLabel(u);
-  const near = nearestStations(u.latitude, u.longitude, 3);
-  const others = nearbyLocalities(u, 8);
-  const nearestNames = near.map((n) => n.station.name).join(', ');
-  const stationLabel = (name: string, city: string) => (name.toLowerCase().includes(city.toLowerCase()) ? name : `${name}, ${city}`);
+  const nearestNames = near.length > 0 ? near.map((n) => n.label).join(', ') : 'the nearest stations in the network';
+  const u = { name, city: cityName, description, sources };
 
   const faqs = [
     {
@@ -31,8 +76,8 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
     {
       q: `Why is air pollution high in ${u.name}?`,
       a: u.sources
-        ? `The main local sources are: ${u.sources} In winter, low wind and cold nights trap pollution across Delhi NCR, and crop-residue smoke adds to it.`
-        : `Local traffic, construction dust and diesel generators add to regional pollution, which builds up across Delhi NCR in winter when winds are low.`,
+        ? `The main local sources are: ${u.sources} In winter, low wind and cold nights can trap pollution close to the ground.`
+        : `Local traffic, construction dust and diesel generators add to regional pollution, which builds up in winter when winds are low.`,
     },
     {
       q: `How can I protect myself from pollution in ${u.name}?`,
@@ -85,14 +130,14 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
               15 km, giving closer stations more weight.
             </p>
             <ul className="space-y-2">
-              {near.map(({ station, km, path: p }) => (
-                <li key={station.id} className="flex items-center justify-between gap-3 text-sm">
-                  {p ? (
-                    <Link href={p} className="text-emerald-400 hover:underline">{stationLabel(station.name, station.city)}</Link>
+              {near.map((n) => (
+                <li key={n.key} className="flex items-center justify-between gap-3 text-sm">
+                  {n.href ? (
+                    <Link href={n.href} className="text-emerald-400 hover:underline">{n.label}</Link>
                   ) : (
-                    <span className="text-gray-200">{stationLabel(station.name, station.city)}</span>
+                    <span className="text-gray-200">{n.label}</span>
                   )}
-                  <span className="text-xs font-mono text-gray-400 shrink-0">{km.toFixed(1)} km · {station.agency}</span>
+                  <span className="text-xs font-mono text-gray-400 shrink-0">{n.km.toFixed(1)} km · {n.agency}</span>
                 </li>
               ))}
             </ul>
@@ -101,7 +146,7 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
           <div className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-3">
             <h2 className="text-base font-bold text-white">What pollutes the air in {u.name}</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              {u.sources ?? 'Local traffic, construction dust and diesel generators, on top of regional smog that builds up across Delhi NCR in winter.'}
+              {u.sources ?? 'Local traffic, construction dust and diesel generators, on top of regional smog that builds up in winter.'}
             </p>
             <p className="text-xs text-gray-400">
               Choosing a purifier? Use the{' '}
@@ -127,7 +172,7 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
               {others.map((o) => (
                 <Link
                   key={o.name}
-                  href={localityPath(o)!}
+                  href={o.href}
                   className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200"
                 >
                   {o.name}
