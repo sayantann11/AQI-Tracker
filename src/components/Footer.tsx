@@ -218,6 +218,8 @@ export const Footer: React.FC = () => {
           <div className="flex items-center gap-4">
             <Link href="/learn" className="hover:text-white">Knowledge Centre</Link>
             <span>•</span>
+            <Link href="/air-purifier-calculator" className="hover:text-white">Purifier Calculator</Link>
+            <span>•</span>
             <Link href="/delhi" className="hover:text-white">Delhi Stations</Link>
             <span>•</span>
             <Link href="/noida" className="hover:text-white">Noida Stations</Link>
