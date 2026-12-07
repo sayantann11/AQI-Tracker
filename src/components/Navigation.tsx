@@ -79,6 +79,9 @@ export const Navigation: React.FC<NavigationProps> = ({
             <Link href="/#health-guide" className="hover:text-white transition-colors">
               Health Guide
             </Link>
+            <Link href="/air-purifier-calculator" className="hover:text-white transition-colors">
+              Purifier Calculator
+            </Link>
           </nav>
 
           {/* Actions & Geolocation */}
@@ -161,6 +164,13 @@ export const Navigation: React.FC<NavigationProps> = ({
               className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-center"
             >
               Learn AQI
+            </Link>
+            <Link
+              href="/air-purifier-calculator"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-2.5 rounded-lg bg-white/5 text-gray-200 border border-white/10 text-center"
+            >
+              Purifier Calculator
             </Link>
           </div>
 

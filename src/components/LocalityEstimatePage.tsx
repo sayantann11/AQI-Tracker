@@ -103,6 +103,10 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
             <p className="text-sm text-gray-300 leading-relaxed">
               {u.sources ?? 'Local traffic, construction dust and diesel generators, on top of regional smog that builds up across Delhi NCR in winter.'}
             </p>
+            <p className="text-xs text-gray-400">
+              Choosing a purifier? Use the{' '}
+              <Link href="/air-purifier-calculator" className="text-emerald-400 hover:underline">air purifier size calculator</Link>.
+            </p>
           </div>
         </section>
 
