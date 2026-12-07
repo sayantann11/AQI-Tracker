@@ -4,6 +4,7 @@ import { ShopLinks } from '@/components/ShopLinks';
 import type { StationMeasurement } from '@/types/aqi';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
+import { AdSlot } from '@/components/AdSlot';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { MapPin, ShieldCheck, Wind } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
@@ -192,6 +193,7 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
           may be delayed by an hour or more. General guidance, not medical advice. <Link href="/disclaimer" className="underline">Disclaimer</Link>
         </p>
       </main>
+      <AdSlot slotId="city-infeed" format="in-feed" />
       <Footer />
     </div>
   );

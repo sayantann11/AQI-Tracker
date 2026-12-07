@@ -2,7 +2,15 @@
 
 import React, { useEffect } from 'react';
 
+/** Ad unit ids are created in AdSense and supplied through env vars, never hard-coded. */
+const SLOT_ENV: Record<string, string | undefined> = {
+  top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_TOP,
+  infeed: process.env.NEXT_PUBLIC_ADSENSE_SLOT_INFEED,
+  rectangle: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RECTANGLE,
+};
+
 interface AdSlotProps {
+  /** Placement name; mapped to a real AdSense slot id via NEXT_PUBLIC_ADSENSE_SLOT_<NAME>. */
   slotId: string;
   format?: 'leaderboard' | 'rectangle' | 'in-feed';
   className?: string;
@@ -13,8 +21,9 @@ export const AdSlot: React.FC<AdSlotProps> = ({
   format = 'leaderboard',
   className = '',
 }) => {
-  const adsEnabled = process.env.NEXT_PUBLIC_ENABLE_ADS === 'true';
   const adClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const realSlot = SLOT_ENV[slotId.startsWith('hero') ? 'top' : slotId.includes('infeed') ? 'infeed' : slotId];
+  const adsEnabled = process.env.NEXT_PUBLIC_ENABLE_ADS === 'true' && !!adClientId && !!realSlot && /^\d+$/.test(realSlot);
 
   useEffect(() => {
     if (!adsEnabled) return;
@@ -61,7 +70,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
         className="adsbygoogle"
         style={{ display: 'block' }}
         data-ad-client={adClientId}
-        data-ad-slot={slotId}
+        data-ad-slot={realSlot}
         data-ad-format="auto"
         data-full-width-responsive="true"
       />
