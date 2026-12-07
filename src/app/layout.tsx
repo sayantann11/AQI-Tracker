@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AdvisoryBanner } from '@/components/AdvisoryBanner';
 import Script from 'next/script';
 import './globals.css';
 import { getSiteUrl } from '@/lib/site';
@@ -120,6 +121,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[#090d12] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
         {children}
+        <AdvisoryBanner />
         {process.env.NEXT_PUBLIC_ENABLE_ADS === 'true' && process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
           <Script
             id="adsense-loader"
