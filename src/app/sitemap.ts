@@ -78,7 +78,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.3,
   }));
 
-  return [
+  const all: MetadataRoute.Sitemap = [
     {
       url: siteUrl,
       lastModified: now,
@@ -99,4 +99,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...learnUrls,
     ...staticPages,
   ];
+
+  // A URL must appear once; keep the first (highest-priority) entry
+  const seen = new Set<string>();
+  return all.filter((e) => (seen.has(e.url) ? false : (seen.add(e.url), true)));
 }

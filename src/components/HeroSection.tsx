@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { StationMeasurement } from '@/types/aqi';
 import {
@@ -25,6 +25,33 @@ const ThreeAQISphere = dynamic(
     ),
   }
 );
+
+/** Static stand-in for the 3D sphere on phones and for people who prefer reduced motion. */
+function SphereFallback({ color }: { color: string }) {
+  return (
+    <div className="relative w-full h-[220px] md:h-[400px] flex items-center justify-center pointer-events-none select-none" aria-hidden="true">
+      <div
+        className="w-36 h-36 rounded-full opacity-60 blur-[2px]"
+        style={{ background: `radial-gradient(circle at 35% 35%, ${color}, transparent 70%)` }}
+      />
+    </div>
+  );
+}
+
+/**
+ * three.js is ~750 KB. Only load it on wider screens without reduced-motion, so phones
+ * get a fast first paint instead of downloading and running a WebGL scene.
+ */
+function useRichVisuals(): boolean {
+  const [rich, setRich] = useState(false);
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 768px)').matches;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    setRich(wide && !calm && !saveData);
+  }, []);
+  return rich;
+}
 
 interface HeroSectionProps {
   currentStation: StationMeasurement | null;
@@ -57,6 +84,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onRefresh,
   isRefreshing,
 }) => {
+  const richVisuals = useRichVisuals();
   if (!currentStation) {
     return (
       <div className="py-20 text-center text-gray-400">
@@ -239,7 +267,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {/* Right Column: 3D Visualization + Prominent Reading Card */}
           <div className="lg:col-span-5 relative flex flex-col items-center">
             {/* 3D Particle Sphere */}
-            <ThreeAQISphere aqi={aqiValue} color={category.color} />
+            {richVisuals ? <ThreeAQISphere aqi={aqiValue} color={category.color} /> : <SphereFallback color={category.color} />}
 
             {/* Floating Glassmorphic AQI Badge Card */}
             <div className="w-full max-w-sm -mt-16 sm:-mt-20 p-5 rounded-2xl bg-[#0e141f]/90 backdrop-blur-xl border border-white/10 shadow-2xl space-y-3 z-20">
