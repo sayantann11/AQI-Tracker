@@ -21,6 +21,7 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
   const near = nearestStations(u.latitude, u.longitude, 3);
   const others = nearbyLocalities(u, 8);
   const nearestNames = near.map((n) => n.station.name).join(', ');
+  const stationLabel = (name: string, city: string) => (name.toLowerCase().includes(city.toLowerCase()) ? name : `${name}, ${city}`);
 
   const faqs = [
     {
@@ -87,9 +88,9 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
               {near.map(({ station, km, path: p }) => (
                 <li key={station.id} className="flex items-center justify-between gap-3 text-sm">
                   {p ? (
-                    <Link href={p} className="text-emerald-400 hover:underline">{station.name}, {station.city}</Link>
+                    <Link href={p} className="text-emerald-400 hover:underline">{stationLabel(station.name, station.city)}</Link>
                   ) : (
-                    <span className="text-gray-200">{station.name}, {station.city}</span>
+                    <span className="text-gray-200">{stationLabel(station.name, station.city)}</span>
                   )}
                   <span className="text-xs font-mono text-gray-400 shrink-0">{km.toFixed(1)} km · {station.agency}</span>
                 </li>
