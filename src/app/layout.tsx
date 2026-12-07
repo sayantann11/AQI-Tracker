@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AdvisoryBanner } from '@/components/AdvisoryBanner';
 import Script from 'next/script';
+import { AdScript } from '@/components/AdScript';
 import './globals.css';
 import { getSiteUrl } from '@/lib/site';
 
@@ -122,15 +123,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#090d12] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
         {children}
         <AdvisoryBanner />
-        {process.env.NEXT_PUBLIC_ENABLE_ADS === 'true' && process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
-          <Script
-            id="adsense-loader"
-            async
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}`}
-          />
-        )}
+        <AdScript />
         {process.env.NEXT_PUBLIC_GA_ID && (
           <>
             <Script
