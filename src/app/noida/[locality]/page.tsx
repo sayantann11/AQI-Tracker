@@ -7,6 +7,8 @@ import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind, ExternalLink, HelpCircle } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
+import { LocalityEstimatePage } from '@/components/LocalityEstimatePage';
+import { findLocality, localityMetadata } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
@@ -72,7 +74,10 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
   const editorial = NOIDA_EDITORIAL[locKey];
   const station = DELHI_NCR_STATIONS.find((s) => s.slug === locKey && s.city === 'Noida');
 
-  if (!editorial || !station) return {};
+  if (!editorial || !station) {
+    const unmon = findLocality('Noida', locKey);
+    return unmon ? localityMetadata(unmon) : {};
+  }
 
   const url = `${siteUrl}/noida/${locKey}`;
 
@@ -104,6 +109,8 @@ export default function LocalityPage({ params }: LocalityPageProps) {
   const station = DELHI_NCR_STATIONS.find((s) => s.slug === locKey && s.city === 'Noida');
 
   if (!editorial || !station) {
+    const unmon = findLocality('Noida', locKey);
+    if (unmon) return <LocalityEstimatePage locality={unmon} />;
     notFound();
   }
 
