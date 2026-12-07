@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { ADSENSE_CLIENT_ID } from '@/lib/adsense';
 
 /** Ad unit ids are created in AdSense and supplied through env vars, never hard-coded. */
 const SLOT_ENV: Record<string, string | undefined> = {
@@ -21,7 +22,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
   format = 'leaderboard',
   className = '',
 }) => {
-  const adClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const adClientId = ADSENSE_CLIENT_ID;
   const realSlot = SLOT_ENV[slotId.startsWith('hero') ? 'top' : slotId.includes('infeed') ? 'infeed' : slotId];
   const adsEnabled = process.env.NEXT_PUBLIC_ENABLE_ADS === 'true' && !!adClientId && !!realSlot && /^\d+$/.test(realSlot);
 
