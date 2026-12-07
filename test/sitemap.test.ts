@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import sitemap from '../src/app/sitemap';
 import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from '../src/lib/fixtures/delhi-stations';
 import { placeSlug } from '../src/lib/places';
+import { OTHER_CITIES, areaSlug } from '../src/lib/fixtures/other-cities';
 
 describe('sitemap', () => {
   it('lists every URL once', () => {
@@ -27,5 +28,30 @@ describe('locality pages', () => {
     for (const p of ['/delhi/saket', '/noida/noida-sector-18', '/noida/noida-sector-137', '/gurugram/dlf-phase-1', '/gurugram/sohna-road']) {
       expect(urls).toContain(`https://airscope.online${p}`);
     }
+  });
+});
+
+describe('other cities', () => {
+  it('lists each city and its areas', () => {
+    const urls = sitemap().map((e) => e.url);
+    for (const c of OTHER_CITIES) {
+      expect(urls).toContain(`https://airscope.online/${c.key}`);
+      for (const a of c.areas) expect(urls).toContain(`https://airscope.online/${c.key}/${areaSlug(a.name)}`);
+    }
+  });
+
+  it('keeps area slugs unique across every city and the NCR area list (share cards look places up by slug)', () => {
+    const slugs = [
+      ...POPULAR_UNMONITORED_LOCALITIES.map((u) => placeSlug(u.name)),
+      ...OTHER_CITIES.flatMap((c) => c.areas.map((a) => areaSlug(a.name))),
+    ];
+    expect(slugs.filter((s, i) => slugs.indexOf(s) !== i)).toEqual([]);
+  });
+
+  it('does not reuse a feed city name or key', () => {
+    const keys = OTHER_CITIES.map((c) => c.key);
+    const feeds = OTHER_CITIES.flatMap((c) => c.feedNames);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(new Set(feeds).size).toBe(feeds.length);
   });
 });

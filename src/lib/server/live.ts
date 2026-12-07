@@ -7,6 +7,9 @@ import { getAQICategory } from '../aqi/category';
 import { fetchHourlyPm25 } from '../providers/forecast';
 import type { HourlyPoint } from '../aqi/exposure';
 import { CITY_CENTERS, findStation, findPlace } from '../places';
+import { getCityBoard, getOtherStations } from './cities';
+import { OTHER_CITY_BY_KEY, findOtherArea, type OtherCity, type OtherArea } from '../fixtures/other-cities';
+import { isActive } from '../aqi/board';
 
 /** What a server-rendered page needs to show the live number and the viral widgets. */
 export interface AQISnapshot {
@@ -119,16 +122,83 @@ export async function getCitySnapshot(city: string, lat: number, lng: number): P
   };
 }
 
+/** City average for a city outside NCR, from the live CPCB feed. */
+async function getOtherCitySnapshot(city: OtherCity): Promise<AQISnapshot | null> {
+  const board = await getCityBoard(city);
+  if (!board || board.summary.avgAqi === null || !board.summary.lastUpdated) return null;
+  const { summary } = board;
+  const forecast = await fetchHourlyPm25(city.latitude, city.longitude);
+  return {
+    name: city.name,
+    city: city.name,
+    aqi: summary.avgAqi!,
+    category: getAQICategory(summary.avgAqi!),
+    pm25: summary.avgPm25,
+    isEstimate: false,
+    basis: `Average of ${summary.activeStationCount} reporting official stations`,
+    updated: summary.lastUpdated!,
+    lat: city.latitude,
+    lng: city.longitude,
+    forecast,
+  };
+}
+
+async function getOtherStationSnapshot(stationId: string): Promise<AQISnapshot | null> {
+  const s = (await getOtherStations()).find((x) => x.id === stationId);
+  if (!s || s.aqi === null) return null;
+  const forecast = await fetchHourlyPm25(s.latitude, s.longitude);
+  return {
+    name: s.name,
+    city: s.city,
+    aqi: s.aqi,
+    category: s.category,
+    pm25: pm25Of(s),
+    isEstimate: false,
+    basis: `Official ${s.agency ?? 'CPCB'} station reading`,
+    updated: s.lastUpdated,
+    lat: s.latitude,
+    lng: s.longitude,
+    forecast,
+  };
+}
+
+/** Area without a station in a city outside NCR: distance-weighted estimate from live stations within 15 km. */
+async function getOtherAreaSnapshot(city: OtherCity, area: OtherArea): Promise<AQISnapshot | null> {
+  const real = (await getOtherStations()).filter(isActive);
+  const est = estimateFromNeighbors(
+    { id: `est-${area.name}`, name: area.name, city: city.name, state: city.state, latitude: area.latitude, longitude: area.longitude },
+    real
+  );
+  if (!est || est.aqi === null) return null;
+  const forecast = await fetchHourlyPm25(area.latitude, area.longitude);
+  return {
+    name: area.name,
+    city: city.name,
+    aqi: est.aqi,
+    category: est.category,
+    pm25: pm25Of(est),
+    isEstimate: true,
+    basis: 'No station here, estimated from the nearest official stations',
+    updated: est.lastUpdated,
+    lat: area.latitude,
+    lng: area.longitude,
+    forecast,
+  };
+}
+
 /** Resolve a share target (from /api/card) to a snapshot. Unknown ids return null. */
 export async function getSnapshotForTarget(kind: string, id: string): Promise<AQISnapshot | null> {
-  if (kind === 'station') return findStation(id) ? getStationSnapshot(id) : null;
+  if (kind === 'station') return findStation(id) ? getStationSnapshot(id) : getOtherStationSnapshot(id);
   if (kind === 'city') {
+    if (OTHER_CITY_BY_KEY[id]) return getOtherCitySnapshot(OTHER_CITY_BY_KEY[id]);
     const c = CITY_CENTERS[id];
     return c ? getCitySnapshot(c.name, c.lat, c.lng) : null;
   }
   if (kind === 'place') {
     const p = findPlace(id);
-    return p ? getPointSnapshot(p.name, p.city, p.latitude, p.longitude) : null;
+    if (p) return getPointSnapshot(p.name, p.city, p.latitude, p.longitude);
+    const o = findOtherArea(id);
+    return o ? getOtherAreaSnapshot(o.city, o.area) : null;
   }
   return null;
 }

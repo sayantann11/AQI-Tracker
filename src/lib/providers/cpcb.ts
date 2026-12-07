@@ -19,8 +19,9 @@ export const CPCB_ATTRIBUTION: ProviderAttribution = {
   datasetUrl: 'https://www.data.gov.in/catalog/real-time-air-quality-index',
 };
 
+// DATA_GOV_IN_ENDPOINT lets a local mock server stand in for the real API when testing pages offline.
 const DATA_GOV_IN_ENDPOINT =
-  'https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69';
+  process.env.DATA_GOV_IN_ENDPOINT || 'https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69';
 
 /**
  * Normalizes CPCB pollutant identifier to internal PollutantId.
@@ -150,6 +151,22 @@ export function filterNCRRecords(records: CPCBRecordFixture[]): CPCBRecordFixtur
   });
 }
 
+/** Rows for the given cities (feed city name, case-insensitive). Rows without usable coordinates are dropped so a station is never placed in the wrong city. */
+export function filterCityRecords(records: CPCBRecordFixture[], cityNames: string[]): CPCBRecordFixture[] {
+  const wanted = new Set(cityNames.map((c) => c.trim().toLowerCase()));
+  return records.filter((record) => {
+    if (!record.station || !wanted.has((record.city || '').trim().toLowerCase())) return false;
+    const la = parseFloat(String(record.latitude));
+    const lo = parseFloat(String(record.longitude));
+    return Number.isFinite(la) && Number.isFinite(lo) && la !== 0 && lo !== 0;
+  });
+}
+
+/** "Bandra Kurla Complex, Mumbai - MPCB" -> "Bandra Kurla Complex" */
+export function cleanStationName(raw: string): string {
+  return raw.replace(/,\s*[A-Za-z .]+\s*[-–]\s*[A-Za-z0-9_]+\s*$/, '').trim() || raw.trim();
+}
+
 function matchStationByCoordinatesStrict(lat: number, lng: number): StationMetadata | null {
   const m = matchStationByCoordinates(lat, lng); // 3 km window
   if (!m) return null;
@@ -174,14 +191,18 @@ export class CPCBProvider implements AQIDataProvider {
     return Boolean(this.apiKey && this.apiKey.trim().length > 0);
   }
 
-  async fetchStations(): Promise<StationMeasurement[]> {
+  /**
+   * The whole national feed, paged. Every caller uses the same URLs, so Next's data cache
+   * serves later callers (other cities, the NCR board) without another upstream request.
+   */
+  private async fetchAllRecords(): Promise<CPCBRecordFixture[]> {
     if (!this.isConfigured()) {
       throw new Error(
         'CPCBProvider: DATA_GOV_IN_API_KEY is not configured. Register at data.gov.in to obtain a free API key.'
       );
     }
 
-    // The feed is national (~3-4k rows). Page through it so no NCR station is silently cut off.
+    // The feed is national (~3-4k rows). Page through it so no station is silently cut off.
     const PAGE = 1000;
     const records: CPCBRecordFixture[] = [];
     for (let offset = 0; offset < 8000; offset += PAGE) {
@@ -220,14 +241,23 @@ export class CPCBProvider implements AQIDataProvider {
       const total = Number(data.total ?? data.count ?? 0);
       if (page.length < PAGE || (total && records.length >= total)) break;
     }
+    return records;
+  }
 
-    return this.normalizeRecords(filterNCRRecords(records));
+  async fetchStations(): Promise<StationMeasurement[]> {
+    return this.normalizeRecords(filterNCRRecords(await this.fetchAllRecords()));
+  }
+
+  /** Stations of other cities, picked by the feed's own city name. Never matched to the NCR registry. */
+  async fetchCityStations(cityNames: string[]): Promise<StationMeasurement[]> {
+    return this.normalizeRecords(filterCityRecords(await this.fetchAllRecords(), cityNames), { matchRegistry: false });
   }
 
   /**
    * Normalizes an array of raw CPCB records into clean StationMeasurement objects.
    */
-  normalizeRecords(records: CPCBRecordFixture[]): StationMeasurement[] {
+  normalizeRecords(records: CPCBRecordFixture[], opts: { matchRegistry?: boolean } = {}): StationMeasurement[] {
+    const matchRegistry = opts.matchRegistry !== false;
     const stationsMap = new Map<string, {
       stationName: string;
       city: string;
@@ -283,10 +313,11 @@ export class CPCBProvider implements AQIDataProvider {
 
     for (const [, stationData] of stationsMap) {
       // Coordinates are the most reliable identity; fall back to name matching only if they miss.
-      const metadata =
-        (stationData.latitude && stationData.longitude
-          ? matchStationByCoordinatesStrict(stationData.latitude, stationData.longitude)
-          : null) || matchStationMetadata(stationData.stationName, stationData.city);
+      const metadata = !matchRegistry
+        ? null
+        : (stationData.latitude && stationData.longitude
+            ? matchStationByCoordinatesStrict(stationData.latitude, stationData.longitude)
+            : null) || matchStationMetadata(stationData.stationName, stationData.city);
       const lat = stationData.latitude || metadata?.latitude || 28.6139;
       const lng = stationData.longitude || metadata?.longitude || 77.2090;
       const cleanCity = metadata?.city || stationData.city || 'Delhi';
@@ -354,6 +385,7 @@ export class CPCBProvider implements AQIDataProvider {
         const slugCity = cleanCity.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         id = `station-${slugCity}-${cleanName}`;
       }
+      if (!displayName && !matchRegistry) displayName = cleanStationName(stationData.stationName);
       if (!displayName) {
         displayName = stationData.stationName
           .replace(/,\s*(delhi|noida|greater noida|gurugram|faridabad|ghaziabad|kolkata|mumbai|bengaluru)?\s*[-–]\s*[a-z0-9_]+/gi, '')
