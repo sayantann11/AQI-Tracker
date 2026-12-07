@@ -220,6 +220,8 @@ export const Footer: React.FC = () => {
             <span>•</span>
             <Link href="/air-purifier-calculator" className="hover:text-white">Purifier Calculator</Link>
             <span>•</span>
+            <Link href="/embed" className="hover:text-white">AQI Widget</Link>
+            <span>•</span>
             <Link href="/delhi" className="hover:text-white">Delhi Stations</Link>
             <span>•</span>
             <Link href="/noida" className="hover:text-white">Noida Stations</Link>

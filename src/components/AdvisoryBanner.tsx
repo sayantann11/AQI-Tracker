@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getAdvisory, type Advisory, type AdvisoryLevel } from '@/lib/aqi/advisory';
 
 const STYLE: Record<AdvisoryLevel, string> = {
@@ -19,9 +20,12 @@ const DISMISS_KEY = 'airscope-advisory-dismissed';
  * Dismissing hides it for the session until the level changes.
  */
 export function AdvisoryBanner() {
+  const pathname = usePathname();
+  const inEmbed = pathname?.startsWith('/embed/') ?? false;
   const [state, setState] = useState<{ aqi: number; advisory: Advisory } | null>(null);
 
   useEffect(() => {
+    if (inEmbed) return;
     let cancelled = false;
     fetch(`/api/snapshot?k=city&id=delhi&t=${Math.floor(Date.now() / 600000)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -40,9 +44,9 @@ export function AdvisoryBanner() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [inEmbed]);
 
-  if (!state) return null;
+  if (!state || inEmbed) return null;
   const { aqi, advisory: a } = state;
 
   const dismiss = () => {
