@@ -7,6 +7,8 @@ import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind, ExternalLink, HelpCircle } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
+import { LocalityEstimatePage } from '@/components/LocalityEstimatePage';
+import { findLocality, localityMetadata } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
@@ -20,7 +22,7 @@ interface LocalityPageProps {
 
 const siteUrl = getSiteUrl();
 
-const label = (n: string) => n.replace(/,?s*Ghaziabad$/i, '');
+const label = (n: string) => n.replace(/,?\s*Ghaziabad$/i, '');
 
 const GHAZIABAD_EDITORIAL = new Proxy({} as Record<string, { title: string; description: string; editorial: string; localSources: string; stationId: string }>, {
   get(_t, key: string) {
@@ -47,7 +49,10 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
   const editorial = GHAZIABAD_EDITORIAL[locKey];
   const station = DELHI_NCR_STATIONS.find((s) => s.slug === locKey && s.city === 'Ghaziabad');
 
-  if (!editorial || !station) return {};
+  if (!editorial || !station) {
+    const unmon = findLocality('Ghaziabad', locKey);
+    return unmon ? localityMetadata(unmon) : {};
+  }
 
   const url = `${siteUrl}/ghaziabad/${locKey}`;
 
@@ -79,6 +84,8 @@ export default function LocalityPage({ params }: LocalityPageProps) {
   const station = DELHI_NCR_STATIONS.find((s) => s.slug === locKey && s.city === 'Ghaziabad');
 
   if (!editorial || !station) {
+    const unmon = findLocality('Ghaziabad', locKey);
+    if (unmon) return <LocalityEstimatePage locality={unmon} />;
     notFound();
   }
 

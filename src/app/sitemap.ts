@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
-import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from '@/lib/fixtures/delhi-stations';
+import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
+import { localityPath, routedLocalities } from '@/lib/localities';
 import { getSiteUrl } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -27,14 +28,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  // Noida locality pages
-  const unmonSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const unmonDelhi = POPULAR_UNMONITORED_LOCALITIES.filter((u) => u.city === 'Delhi');
-  const unmonDelhiUrls: MetadataRoute.Sitemap = unmonDelhi.map((u) => ({
-    url: `${siteUrl}/delhi/${unmonSlug(u.name)}`,
-    lastModified: new Date(),
+  // Areas without a station (estimate pages) in every city that has locality routes
+  const unmonUrls: MetadataRoute.Sitemap = routedLocalities().map((u) => ({
+    url: `${siteUrl}${localityPath(u)}`,
+    lastModified: now,
     changeFrequency: 'hourly',
-    priority: 0.8,
+    priority: 0.75,
   }));
 
   const noidaStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Noida');
@@ -93,7 +92,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...cityUrls,
     ...delhiLocalityUrls,
-    ...unmonDelhiUrls,
+    ...unmonUrls,
     ...noidaLocalityUrls,
     ...otherCityUrls,
     ...learnUrls,

@@ -7,6 +7,7 @@ import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
+import { CITY_ROUTE, localityPath, routedLocalities, stationPath } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
 
 /** Re-render with fresh live data every 15 minutes (ISR). */
@@ -199,6 +200,10 @@ export default function CityPage({ params }: CityPageProps) {
     notFound();
   }
 
+  const cityAreas = routedLocalities()
+    .filter((u) => CITY_ROUTE[u.city] === cityKey)
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+
   // Filter stations for this city
   const cityStations = DELHI_NCR_STATIONS.filter(
     (s) => s.city.toLowerCase() === cityInfo.name.toLowerCase()
@@ -295,7 +300,15 @@ export default function CityPage({ params }: CityPageProps) {
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-base text-white">{station.name}</h3>
+                  <h3 className="font-bold text-base text-white">
+                    {stationPath(station) ? (
+                      <Link href={stationPath(station)!} className="hover:text-emerald-400">
+                        {station.name} AQI
+                      </Link>
+                    ) : (
+                      station.name
+                    )}
+                  </h3>
                   <p className="text-xs text-gray-400 mt-1 leading-snug">{station.address}</p>
                 </div>
 
@@ -312,6 +325,25 @@ export default function CityPage({ params }: CityPageProps) {
             ))}
           </div>
         </div>
+
+        {/* Areas without their own station */}
+        {cityAreas.length > 0 && (
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold text-white">AQI in other {cityInfo.name} areas</h2>
+            <p className="text-xs text-gray-400">These areas have no official monitor, so we estimate their AQI from the nearest CPCB stations.</p>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {cityAreas.map((u) => (
+                <Link
+                  key={u.name}
+                  href={localityPath(u)!}
+                  className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200"
+                >
+                  {u.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Environmental Context Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">

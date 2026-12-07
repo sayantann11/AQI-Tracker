@@ -15,3 +15,17 @@ describe('sitemap', () => {
     expect(clashes.map((c) => c.name)).toEqual([]);
   });
 });
+
+describe('locality pages', () => {
+  it('gives every unmonitored locality a unique slug (share cards look places up by slug)', () => {
+    const slugs = POPULAR_UNMONITORED_LOCALITIES.map((u) => placeSlug(u.name));
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+
+  it('lists the new Noida and Gurugram areas and Saket in the sitemap', () => {
+    const urls = sitemap().map((e) => e.url);
+    for (const p of ['/delhi/saket', '/noida/noida-sector-18', '/noida/noida-sector-137', '/gurugram/dlf-phase-1', '/gurugram/sohna-road']) {
+      expect(urls).toContain(`https://airscope.online${p}`);
+    }
+  });
+});
