@@ -58,7 +58,7 @@ export function LiveAQIPanel({ snapshot: s, cardQuery, pageUrl, title }: Props) 
             </span>
           </div>
           <p className="text-xs text-gray-400">
-            Indian NAQI (CPCB scale) · {s.basis} · updated {time} IST
+            Indian NAQI (CPCB scale) · {s.basis} · updated <span suppressHydrationWarning>{time}</span> IST · Source: CPCB
           </p>
         </div>
         <ShareCardButtons cardQuery={cardQuery} shareText={shareText} fileName={`airscope-${s.name}`} />

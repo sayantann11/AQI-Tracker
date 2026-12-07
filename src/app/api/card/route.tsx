@@ -7,6 +7,29 @@ import { SITE_URL } from '@/lib/site';
 export const runtime = 'edge';
 export const revalidate = 900;
 
+const SNAPSHOT_TIMEOUT_MS = 15000;
+
+/** Card without numbers, used when live data is too slow. Cached for one minute only. */
+function fallbackCard(width: number, height: number, og: boolean) {
+  const host = SITE_URL.replace(/^https?:\/\//, '');
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          padding: og ? 56 : 80, background: 'linear-gradient(135deg, #0b1118 0%, #111a26 60%, #0b1118 100%)', color: 'white',
+          fontFamily: 'sans-serif', gap: 24,
+        }}
+      >
+        <div style={{ display: 'flex', fontSize: og ? 26 : 34, color: '#34d399', letterSpacing: 2 }}>LIVE AIR QUALITY</div>
+        <div style={{ display: 'flex', fontSize: og ? 64 : 84, fontWeight: 800 }}>Delhi NCR AQI, updated hourly</div>
+        <div style={{ display: 'flex', fontSize: og ? 28 : 38, color: '#9ca3af' }}>Official CPCB station data | {host}</div>
+      </div>
+    ),
+    { width, height, headers: { 'Cache-Control': 'public, s-maxage=60' } }
+  );
+}
+
 /**
  * GET /api/card?k=station|city|place&id=...&format=square|og
  * Renders the shareable AQI card from live data. Numbers never come from the URL,
@@ -20,7 +43,13 @@ export async function GET(request: Request) {
   const width = og ? 1200 : 1080;
   const height = og ? 630 : 1080;
 
-  const s = await getSnapshotForTarget(kind, id);
+  // Edge functions are killed if they send nothing within 25 s. When the CPCB feed is slow,
+  // send a plain branded card instead (cached briefly) so link previews never break.
+  const s = await Promise.race([
+    getSnapshotForTarget(kind, id),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), SNAPSHOT_TIMEOUT_MS)),
+  ]).catch(() => 'timeout' as const);
+  if (s === 'timeout') return fallbackCard(width, height, og);
   if (!s) return new Response('Not found', { status: 404 });
 
   const cig = cigarettesPerDay(s.pm25);

@@ -411,6 +411,7 @@ export const DELHI_NCR_STATIONS: StationMetadata[] = [
 
 /**
  * Key Delhi NCR localities without a direct CAAQMS monitoring station.
+ * A name here must not produce the same URL slug as a station (that page would never be reachable).
  * Coordinates are used to calculate real-time distance to the closest verified station.
  */
 export interface UnmonitoredLocality {
@@ -624,14 +625,6 @@ export const POPULAR_UNMONITORED_LOCALITIES: UnmonitoredLocality[] = [
     description: 'South Delhi residential area near Nehru Place and the Kalkaji temple.',
   },
   {
-    name: 'Okhla',
-    city: 'Delhi',
-    latitude: 28.5355,
-    longitude: 77.275,
-    pincode: '110020',
-    description: 'South East Delhi industrial and residential area on the Yamuna side.',
-  },
-  {
     name: 'Shahdara',
     city: 'Delhi',
     latitude: 28.6735,
@@ -646,14 +639,6 @@ export const POPULAR_UNMONITORED_LOCALITIES: UnmonitoredLocality[] = [
     longitude: 77.0872,
     pincode: '110018',
     description: 'West Delhi residential area on the Najafgarh Road corridor.',
-  },
-  {
-    name: 'Patparganj',
-    city: 'Delhi',
-    latitude: 28.62,
-    longitude: 77.3,
-    pincode: '110092',
-    description: 'East Delhi residential and industrial area near the Noida border.',
   },
   {
     name: 'Civil Lines',

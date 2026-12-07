@@ -15,6 +15,7 @@ import { AdSlot } from '@/components/AdSlot';
 import { ShareModal } from '@/components/ShareModal';
 import { Footer } from '@/components/Footer';
 import { LocationSearchBar } from '@/components/LocationSearchBar';
+import { WhenVisible } from '@/components/util/WhenVisible';
 import { AlertCircle, Info, Navigation2, X, Compass } from 'lucide-react';
 
 const InteractiveMap = dynamic(
@@ -306,12 +307,15 @@ export default function HomePage() {
               </div>
             </div>
 
-            <InteractiveMap
-              stations={stations}
-              selectedStationId={selectedStationId}
-              onSelectStation={(id) => setSelectedStationId(id)}
-              selectedCity={selectedCity}
-            />
+            {/* The map (maplibre, ~500 KB) only loads when scrolled near, which keeps first load light on phones */}
+            <WhenVisible placeholder={<div className="w-full h-[520px] rounded-2xl border border-white/10 bg-[#0d1219]" />}>
+              <InteractiveMap
+                stations={stations}
+                selectedStationId={selectedStationId}
+                onSelectStation={(id) => setSelectedStationId(id)}
+                selectedCity={selectedCity}
+              />
+            </WhenVisible>
           </div>
         </section>
 

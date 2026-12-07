@@ -2,7 +2,7 @@ import React from 'react';
 import { getSnapshotForTarget } from '@/lib/server/live';
 import { shareQuery, type ShareTarget } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
-import { LiveAQIPanel } from './LiveAQIPanel';
+import { LiveAQIFresh } from './LiveAQIFresh';
 import { LiveAQIClient } from './LiveAQIClient';
 
 interface Props {
@@ -21,6 +21,6 @@ export async function LiveAQISection({ target, pagePath, title }: Props) {
     return <LiveAQIClient cardQuery={shareQuery(target)} pageUrl={`${getSiteUrl()}${pagePath}`} title={title} />;
   }
   return (
-    <LiveAQIPanel snapshot={snapshot} cardQuery={shareQuery(target)} pageUrl={`${getSiteUrl()}${pagePath}`} title={title} />
+    <LiveAQIFresh initial={snapshot} cardQuery={shareQuery(target)} pageUrl={`${getSiteUrl()}${pagePath}`} title={title} />
   );
 }
