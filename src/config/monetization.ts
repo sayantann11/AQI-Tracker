@@ -2,14 +2,14 @@
  * Every money setting for the site in one place.
  *
  * AMAZON_TAG: your Amazon Associates tracking id for amazon.in (it ends in -21; Associates Central shows it at the
- *   top right). Every Amazon link on the site gets `tag=<this>` added. While it is '' the links still work but earn
- *   nothing, which is safer than crediting a tag that is not yours. NEXT_PUBLIC_AMAZON_TAG in Vercel overrides it.
+ *   top right). Every Amazon link on the site gets `tag=<this>` added. Set it to '' and the links still work but earn
+ *   nothing. NEXT_PUBLIC_AMAZON_TAG in Vercel overrides it.
  *
  * UPI_ID / UPI_PAYEE_NAME: where the "Support AirScope" tip button sends money. Set UPI_ID to '' to hide the button.
  *   If you change either value, regenerate public/upi-qr.svg so the QR code matches: it must encode upiPayLink(),
  *   and test/monetize.test.ts fails until it does.
  */
-export const AMAZON_TAG = (process.env.NEXT_PUBLIC_AMAZON_TAG || '').trim();
+export const AMAZON_TAG = (process.env.NEXT_PUBLIC_AMAZON_TAG || 'airscope21-21').trim();
 
 export const UPI_ID = 'sayantann11@okicici';
 export const UPI_PAYEE_NAME = 'Sayantan Nandy';
