@@ -5,8 +5,8 @@ import { findAreaInCity, areaSlug } from '@/lib/fixtures/other-cities';
 import { shareQuery } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
 
-/** Re-render with fresh live data every 5 minutes (ISR). */
-export const revalidate = 300;
+/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+export const dynamic = 'force-dynamic';
 
 interface Props {
   params: { city: string; locality: string };

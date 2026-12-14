@@ -20,10 +20,10 @@ const REFRESH_MS = 10 * 60 * 1000;
 
 const isReal = (s: StationMeasurement) => s.aqi !== null && !s.isEstimate;
 
-export function useAQIData() {
-  // Start empty on both server and client so hydration always matches; real data arrives via fetch.
-  const [data, setData] = useState<AQIApiResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function useAQIData(initialData: AQIApiResponse | null = null) {
+  // Server and client start from the same server-rendered data, so hydration matches; the browser then refreshes it.
+  const [data, setData] = useState<AQIApiResponse | null>(initialData);
+  const [isLoading, setIsLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(null);
   const [selectedCity, setSelectedCity] = useState<string>('All');
   const [selectedStationId, setSelectedStationId] = useState<string>(DEFAULT_STATION);

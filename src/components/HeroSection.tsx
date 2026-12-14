@@ -312,7 +312,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
                 <div className="flex items-center justify-between text-gray-300">
                   <span className="text-gray-400">Observation Time:</span>
-                  <span className="font-mono text-gray-300 text-[11px]">
+                  <span className="font-mono text-gray-300 text-[11px]" suppressHydrationWarning>
                     {formatRelativeTime(currentStation.lastUpdated)} ({formattedTime} IST)
                   </span>
                 </div>

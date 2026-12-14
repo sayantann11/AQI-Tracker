@@ -10,6 +10,7 @@ import { CITY_CENTERS, findStation, findPlace } from '../places';
 import { getCityBoard, getOtherStations } from './cities';
 import { OTHER_CITY_BY_KEY, findOtherArea, type OtherCity, type OtherArea } from '../fixtures/other-cities';
 import { isActive } from '../aqi/board';
+import { feedWindow } from '../aqi/feed-window';
 
 /** What a server-rendered page needs to show the live number and the viral widgets. */
 export interface AQISnapshot {
@@ -28,27 +29,48 @@ export interface AQISnapshot {
 }
 
 /**
- * Latest merged AQI data, cached in the Next.js data cache for 10 minutes so ISR pages
- * stay static on Vercel. Throws when there is no live data so an empty result is never cached.
+ * Latest merged AQI data, cached once per 10-minute feed window (the window is part of the cache key).
+ * revalidate is longer than a window, so an entry is never served stale inside its own window, and the
+ * first request of a new window reads the live feed. Throws when there is no live data so an empty
+ * result is never cached.
  */
 const getLatestCached = unstable_cache(
-  async (): Promise<AQIApiResponse> => {
-    const data = await new AQIDataManager().getLatestAQI(false, false);
+  async (_window: string): Promise<AQIApiResponse> => {
+    const data = await new AQIDataManager().getLatestAQI(false, true);
     const measured = data.stations.filter((s) => s.aqi !== null && !s.isEstimate);
     if (!data.success || measured.length === 0) throw new Error('NO_LIVE_DATA');
     return data;
   },
-  ['aqi-latest-v1'],
-  { revalidate: 600 }
+  ['aqi-latest-v2'],
+  { revalidate: 1800 }
 );
 
-async function latest(): Promise<AQIApiResponse | null> {
+/** A page waits this long for the feed before falling back (CPCB can be slow). */
+const LIVE_TIMEOUT_MS = 9000;
+/** Last good data in this server instance. Its readings keep their real timestamps, so stale data still says so. */
+let lastGood: AQIApiResponse | null = null;
+
+/** Latest data for the current feed window, or the last good data when the feed is slow or down. */
+export async function getLatestData(): Promise<AQIApiResponse | null> {
+  const fresh = getLatestCached(feedWindow()).then((d) => {
+    lastGood = d;
+    return d;
+  });
+  fresh.catch(() => undefined); // a late failure after the timeout must not be unhandled
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), LIVE_TIMEOUT_MS);
+  });
   try {
-    return await getLatestCached();
+    return (await Promise.race([fresh, timeout])) ?? lastGood;
   } catch {
-    return null;
+    return lastGood;
+  } finally {
+    clearTimeout(timer);
   }
 }
+
+const latest = getLatestData;
 
 const pm25Of = (s: StationMeasurement) => s.pollutants?.pm25?.value ?? null;
 

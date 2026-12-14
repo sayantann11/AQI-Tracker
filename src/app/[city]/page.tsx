@@ -12,8 +12,8 @@ import { shareQuery } from '@/lib/places';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
 
-/** Re-render with fresh live data every 15 minutes (ISR). */
-export const revalidate = 300;
+/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+export const dynamic = 'force-dynamic';
 
 interface CityPageProps {
   params: {

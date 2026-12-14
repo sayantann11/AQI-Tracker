@@ -5,7 +5,7 @@ import { SITE_URL } from '@/lib/site';
 
 // Edge runtime: fast cold starts for link previews (the Node build of @vercel/og also breaks on Windows dev machines)
 export const runtime = 'edge';
-export const revalidate = 900;
+export const dynamic = 'force-dynamic';
 
 const SNAPSHOT_TIMEOUT_MS = 15000;
 
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
     {
       width,
       height,
-      headers: { 'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=1800' },
+      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300' },
     }
   );
 }
