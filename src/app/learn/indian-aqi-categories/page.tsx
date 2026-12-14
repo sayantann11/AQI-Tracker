@@ -218,6 +218,11 @@ export default function IndianAQICategoriesPage() {
               <li>Closure of primary and middle schools with transition to online classes.</li>
               <li>50% work-from-home advisory for public and private offices.</li>
             </ul>
+            <p className="text-xs sm:text-sm">
+              <Link href="/grap" className="text-emerald-400 hover:underline font-semibold">
+                See the GRAP stage in force today and its exact rules →
+              </Link>
+            </p>
           </section>
         </article>
 
