@@ -54,6 +54,18 @@ export function nearestStations(lat: number, lng: number, n = 3): NearStation[] 
     .slice(0, n);
 }
 
+/** Estimates only use stations within this distance. */
+export const ESTIMATE_RADIUS_KM = 15;
+
+/**
+ * True when at least one official station is close enough to estimate this area. An area without
+ * one has nothing of its own to show, so it is kept out of search results and the sitemap.
+ */
+export function hasStationNearby(u: UnmonitoredLocality): boolean {
+  const [n] = nearestStations(u.latitude, u.longitude, 1);
+  return !!n && n.km <= ESTIMATE_RADIUS_KM;
+}
+
 /** Other localities with pages in the same city, nearest first. */
 export function nearbyLocalities(u: UnmonitoredLocality, n = 6): UnmonitoredLocality[] {
   return routedLocalities()
@@ -82,6 +94,7 @@ export function localityMetadata(u: UnmonitoredLocality): Metadata {
     title,
     description,
     alternates: { canonical: url },
+    ...(hasStationNearby(u) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title,
       description,

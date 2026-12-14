@@ -1,13 +1,14 @@
 import { MetadataRoute } from 'next';
 import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
-import { localityPath, routedLocalities } from '@/lib/localities';
+import { hasStationNearby, localityPath, routedLocalities } from '@/lib/localities';
 import { getSiteUrl } from '@/lib/site';
 import { OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
 
-  const now = new Date();
+  // Live pages change every hour, so they carry no lastModified: a date that moves on every deploy tells
+  // search engines nothing, and they learn to ignore it. Pages with real edit dates keep theirs.
   // Fixed release date for verified educational and static knowledge resources
   const contentReleaseDate = new Date('2024-11-01T00:00:00.000Z');
 
@@ -15,17 +16,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const cities = ['delhi', 'noida', 'gurugram', 'ghaziabad', 'faridabad'];
   const cityUrls: MetadataRoute.Sitemap = cities.map((city) => ({
     url: `${siteUrl}/${city}`,
-    lastModified: now,
     changeFrequency: 'hourly',
     priority: 0.8,
   }));
 
   // Cities outside NCR (live station data comes from the CPCB feed) and their areas
   const otherCityUrls2: MetadataRoute.Sitemap = OTHER_CITIES.flatMap((c) => [
-    { url: `${siteUrl}/${c.key}`, lastModified: now, changeFrequency: 'hourly' as const, priority: 0.8 },
+    { url: `${siteUrl}/${c.key}`, changeFrequency: 'hourly' as const, priority: 0.8 },
     ...c.areas.map((a) => ({
       url: `${siteUrl}/${c.key}/${areaSlug(a.name)}`,
-      lastModified: now,
       changeFrequency: 'hourly' as const,
       priority: 0.7,
     })),
@@ -35,15 +34,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const delhiStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Delhi');
   const delhiLocalityUrls: MetadataRoute.Sitemap = delhiStations.map((station) => ({
     url: `${siteUrl}/delhi/${station.slug}`,
-    lastModified: now,
     changeFrequency: 'hourly',
     priority: 0.85,
   }));
 
   // Areas without a station (estimate pages) in every city that has locality routes
-  const unmonUrls: MetadataRoute.Sitemap = routedLocalities().map((u) => ({
+  const unmonUrls: MetadataRoute.Sitemap = routedLocalities().filter(hasStationNearby).map((u) => ({
     url: `${siteUrl}${localityPath(u)}`,
-    lastModified: now,
     changeFrequency: 'hourly',
     priority: 0.75,
   }));
@@ -51,7 +48,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const noidaStations = DELHI_NCR_STATIONS.filter((s) => s.city === 'Noida');
   const noidaLocalityUrls: MetadataRoute.Sitemap = noidaStations.map((station) => ({
     url: `${siteUrl}/noida/${station.slug}`,
-    lastModified: now,
     changeFrequency: 'hourly',
     priority: 0.75,
   }));
@@ -59,7 +55,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const otherCityUrls: MetadataRoute.Sitemap = (['Gurugram', 'Ghaziabad', 'Faridabad'] as const).flatMap((city) =>
     DELHI_NCR_STATIONS.filter((s) => s.city === city).map((station) => ({
       url: `${siteUrl}/${city.toLowerCase()}/${station.slug}`,
-      lastModified: now,
       changeFrequency: 'hourly' as const,
       priority: 0.75,
     }))
@@ -92,7 +87,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const all: MetadataRoute.Sitemap = [
     {
       url: siteUrl,
-      lastModified: now,
       changeFrequency: 'hourly',
       priority: 1.0,
     },

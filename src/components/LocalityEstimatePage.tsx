@@ -7,6 +7,8 @@ import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { placeSlug } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
 import { CITY_ROUTE, localityLabel, localityPath, nearbyLocalities, nearestStations } from '@/lib/localities';
+import { compassDirection, dayLabel, INDIA_PM25_24H_LIMIT, liveSentences, weekSentences } from '@/lib/aqi/area-insights';
+import { getNcrAreaLive, type AreaLive } from '@/lib/server/area-live';
 
 export interface EstimateNear {
   key: string;
@@ -15,6 +17,8 @@ export interface EstimateNear {
   km: number;
   agency: string;
   href: string | null;
+  /** Compass direction from the area to the station, e.g. "south-east" */
+  direction: string;
 }
 
 export interface EstimateViewProps {
@@ -31,12 +35,22 @@ export interface EstimateViewProps {
   sources?: string;
   near: EstimateNear[];
   others: { name: string; href: string }[];
+  /** Live readings and the area's own 7-day pattern; null when nothing could be read */
+  live?: AreaLive | null;
 }
 
 const stationLabel = (name: string, city: string) => (name.toLowerCase().includes(city.toLowerCase()) ? name : `${name}, ${city}`);
 
 /** Wrapper for the Delhi NCR areas: nearest stations come from the NCR registry. */
-export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLocality }) {
+export async function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLocality }) {
+  const nearest = nearestStations(u.latitude, u.longitude, 3);
+  const live = await getNcrAreaLive(
+    u.name,
+    u.city,
+    u.latitude,
+    u.longitude,
+    nearest.map((n) => n.station.id)
+  );
   return (
     <EstimatePageView
       name={u.name}
@@ -47,14 +61,16 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
       label={localityLabel(u)}
       description={u.description}
       sources={u.sources}
-      near={nearestStations(u.latitude, u.longitude, 3).map(({ station, km, path }) => ({
+      near={nearest.map(({ station, km, path }) => ({
         key: station.id,
         label: stationLabel(station.name, station.city),
         km,
         agency: station.agency,
         href: path,
+        direction: compassDirection(u.latitude, u.longitude, station.latitude, station.longitude),
       }))}
       others={nearbyLocalities(u, 8).map((o) => ({ name: o.name, href: localityPath(o)! }))}
+      live={live}
     />
   );
 }
@@ -63,15 +79,34 @@ export function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLoc
  * Page for an area without its own CPCB station: live estimate from the nearest
  * official stations, which stations it uses, local sources, nearby areas and an FAQ.
  */
-export function EstimatePageView({ name, cityName, cityRoute, path, slug, label, description, sources, near, others }: EstimateViewProps) {
+export function EstimatePageView({ name, cityName, cityRoute, path, slug, label, description, sources, near, others, live }: EstimateViewProps) {
   const siteUrl = getSiteUrl();
   const nearestNames = near.length > 0 ? near.map((n) => n.label).join(', ') : 'the nearest stations in the network';
   const u = { name, city: cityName, description, sources };
+  const readings = live?.readings ?? {};
+  const nowText = liveSentences(
+    name,
+    cityName,
+    near.map((n) => ({
+      label: n.label,
+      km: n.km,
+      direction: n.direction,
+      aqi: readings[n.key]?.aqi ?? null,
+      category: readings[n.key]?.category ?? null,
+      pm25: readings[n.key]?.pm25 ?? null,
+      pollutant: readings[n.key]?.pollutant ?? null,
+    })),
+    live?.estimate ?? null,
+    live?.cityAvg ?? null
+  );
+  const week = live?.week ?? null;
+  const weekText = week ? weekSentences(name, week) : [];
+  const maxDay = week ? Math.max(...week.days.map((d) => d.pm25), INDIA_PM25_24H_LIMIT) : 1;
 
   const faqs = [
     {
       q: `What is the AQI in ${u.name} today?`,
-      a: `There is no official monitoring station in ${u.name}, so AirScope estimates the AQI from the nearest CPCB network stations (${nearestNames}), weighted by distance. The estimate refreshes every few minutes from the official hourly feed.`,
+      a: `${live?.estimate ? `When this page was loaded the estimate was AQI ${live.estimate.aqi} (${live.estimate.category}). ` : ''}There is no official monitoring station in ${u.name}, so AirScope estimates the AQI from the nearest CPCB network stations (${nearestNames}), weighted by distance. The estimate refreshes every few minutes from the official hourly feed.`,
     },
     {
       q: `Why is air pollution high in ${u.name}?`,
@@ -122,6 +157,39 @@ export function EstimatePageView({ name, cityName, cityRoute, path, slug, label,
 
         <LiveAQISection target={{ kind: 'place', id: slug }} pagePath={path} title={`${u.name} AQI right now (estimate)`} />
 
+        {nowText.length > 0 && (
+          <section className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-2">
+            <h2 className="text-base font-bold text-white">How the air in {u.name} compares right now</h2>
+            <p className="text-sm text-gray-300 leading-relaxed">{nowText.join(' ')}</p>
+          </section>
+        )}
+
+        {week && (
+          <section className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-4">
+            <h2 className="text-base font-bold text-white">{u.name} over the last {week.days.length} days</h2>
+            <p className="text-sm text-gray-300 leading-relaxed">{weekText.join(' ')}</p>
+            <ol className="space-y-1.5" aria-label={`Daily average PM2.5 in ${u.name}`}>
+              {week.days.map((d) => (
+                <li key={d.date} className="flex items-center gap-3 text-xs">
+                  <span className="w-20 shrink-0 text-gray-400">{dayLabel(d.date)}</span>
+                  <span className="flex-1 h-2.5 rounded bg-white/5 overflow-hidden">
+                    <span
+                      className={`block h-full rounded ${d.pm25 > INDIA_PM25_24H_LIMIT ? 'bg-orange-400' : 'bg-emerald-400'}`}
+                      style={{ width: `${Math.max(2, Math.round((d.pm25 / maxDay) * 100))}%` }}
+                    />
+                  </span>
+                  <span className="w-20 shrink-0 text-right font-mono text-gray-300">{d.pm25} µg/m³</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-gray-500">
+              Daily averages of hourly PM2.5 at {u.name}&apos;s coordinates from the Copernicus CAMS model (via Open-Meteo). Models can
+              read lower than ground stations in heavy smog, so use this for the pattern, not exact values. Orange days are above
+              India&apos;s 24-hour limit of {INDIA_PM25_24H_LIMIT} µg/m³.
+            </p>
+          </section>
+        )}
+
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-3">
             <h2 className="text-base font-bold text-white">Stations this estimate uses</h2>
@@ -137,7 +205,10 @@ export function EstimatePageView({ name, cityName, cityRoute, path, slug, label,
                   ) : (
                     <span className="text-gray-200">{n.label}</span>
                   )}
-                  <span className="text-xs font-mono text-gray-400 shrink-0">{n.km.toFixed(1)} km · {n.agency}</span>
+                  <span className="text-xs font-mono text-gray-400 shrink-0">
+                    {readings[n.key]?.aqi != null ? `AQI ${readings[n.key]!.aqi} · ` : ''}
+                    {n.km.toFixed(1)} km {n.direction} · {n.agency}
+                  </span>
                 </li>
               ))}
             </ul>

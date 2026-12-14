@@ -5,6 +5,8 @@ import { getOtherStations } from '@/lib/server/cities';
 import { isActive } from '@/lib/aqi/board';
 import { calculateDistanceKm } from '@/lib/utils/geo';
 import { EstimatePageView } from '@/components/LocalityEstimatePage';
+import { compassDirection } from '@/lib/aqi/area-insights';
+import { getOtherAreaLive } from '@/lib/server/area-live';
 
 /** Area page for a city outside NCR: nearest stations come live from the CPCB feed. */
 export async function OtherAreaPage({ city, area }: { city: OtherCity; area: OtherArea }) {
@@ -14,7 +16,15 @@ export async function OtherAreaPage({ city, area }: { city: OtherCity; area: Oth
     .filter((x) => x.km <= 15)
     .sort((a, b) => a.km - b.km)
     .slice(0, 3)
-    .map(({ s, km }) => ({ key: s.id, label: `${s.name}, ${s.city}`, km, agency: s.agency ?? 'CPCB', href: null }));
+    .map(({ s, km }) => ({
+      key: s.id,
+      label: `${s.name}, ${s.city}`,
+      km,
+      agency: s.agency ?? 'CPCB',
+      href: null,
+      direction: compassDirection(area.latitude, area.longitude, s.latitude, s.longitude),
+    }));
+  const live = await getOtherAreaLive(city, area, stations);
   const others = city.areas
     .filter((a) => a.name !== area.name)
     .sort(
@@ -37,6 +47,7 @@ export async function OtherAreaPage({ city, area }: { city: OtherCity; area: Oth
       sources={area.sources}
       near={near}
       others={others}
+      live={live}
     />
   );
 }
