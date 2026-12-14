@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useAQIData } from '@/lib/hooks/useAQIData';
-import type { AQIApiResponse } from '@/types/aqi';
+import { expandResponse, type CompactResponse } from '@/lib/aqi/compact';
 import { Navigation } from '@/components/Navigation';
 import { HeroSection } from '@/components/HeroSection';
 import { PollutantCards } from '@/components/PollutantCards';
@@ -35,7 +35,9 @@ const InteractiveMap = dynamic(
 );
 
 /** The homepage UI. The server passes the current reading in, so the HTML already has real numbers. */
-export function HomeClient({ initialData }: { initialData: AQIApiResponse | null }) {
+export function HomeClient({ initialCompact }: { initialCompact: CompactResponse | null }) {
+  // The server sends a smaller copy of the live data; the static text it leaves out is put back here.
+  const initialData = useMemo(() => expandResponse(initialCompact), [initialCompact]);
   const {
     data,
     stations,
