@@ -11,8 +11,8 @@ import { LocalityEstimatePage } from '@/components/LocalityEstimatePage';
 import { findLocality, localityMetadata } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
 
-/** Re-render with fresh live data every 15 minutes (ISR). */
-export const revalidate = 300;
+/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+export const dynamic = 'force-dynamic';
 
 interface LocalityPageProps {
   params: {

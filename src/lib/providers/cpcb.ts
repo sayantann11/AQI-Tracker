@@ -10,6 +10,7 @@ import { calculateNationalAQI, calculateSubIndex } from '../aqi/calculator';
 import { getAQICategory } from '../aqi/category';
 import { CPCBRecordFixture } from '../fixtures/cpcb-sample';
 import { matchStationByCoordinates } from '../utils/geo';
+import { feedWindow } from '../aqi/feed-window';
 
 export const CPCB_ATTRIBUTION: ProviderAttribution = {
   dataset: 'Real time Air Quality Index from various locations',
@@ -192,8 +193,8 @@ export class CPCBProvider implements AQIDataProvider {
   }
 
   /**
-   * The whole national feed, paged. Every caller uses the same URLs, so Next's data cache
-   * serves later callers (other cities, the NCR board) without another upstream request.
+   * The whole national feed, paged. Every caller in the same feed window uses the same request, so
+   * Next's data cache serves later callers (other cities, the NCR board) without another upstream request.
    */
   private async fetchAllRecords(): Promise<CPCBRecordFixture[]> {
     if (!this.isConfigured()) {
@@ -217,9 +218,11 @@ export class CPCBProvider implements AQIDataProvider {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           response = await fetch(url.toString(), {
-            headers: { Accept: 'application/json', 'User-Agent': 'AirScope-India/1.0' },
-            // Data cache (not no-store) so ISR pages can stay static on Vercel
-            next: { revalidate: 600 },
+            // The window header is part of Next's data-cache key: callers in the same 10-minute window
+            // share one download, and a new window always downloads the live feed. revalidate is longer
+            // than a window, so a cached copy is never served stale inside its own window.
+            headers: { Accept: 'application/json', 'User-Agent': 'AirScope-India/1.0', 'X-Feed-Window': feedWindow() },
+            next: { revalidate: 1800 },
             signal: AbortSignal.timeout(45000),
           });
           if (response.ok) break;
