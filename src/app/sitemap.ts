@@ -3,6 +3,8 @@ import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
 import { hasStationNearby, localityPath, routedLocalities } from '@/lib/localities';
 import { getSiteUrl } from '@/lib/site';
 import { OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
+import { GRAP_STATUS } from '@/config/grap';
+import { lastReviewed } from '@/lib/grap/schedule';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
@@ -89,6 +91,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: siteUrl,
       changeFrequency: 'hourly',
       priority: 1.0,
+    },
+    {
+      // Its content changes only when the stage in force changes (or is re-checked), so it carries that date.
+      url: `${siteUrl}/grap`,
+      lastModified: new Date(`${lastReviewed(GRAP_STATUS)}T00:00:00+05:30`),
+      changeFrequency: 'daily',
+      priority: 0.9,
     },
     {
       url: `${siteUrl}/embed`,
