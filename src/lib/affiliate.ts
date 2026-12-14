@@ -1,10 +1,5 @@
-/** Amazon.in Associates tag. Links are search pages, so no prices or product claims are made. */
-export const AMAZON_TAG = 'airscope21-21';
-export const AMAZON_DISCLOSURE = 'As an Amazon Associate I earn from qualifying purchases.';
-
-export function amazonSearchUrl(query: string): string {
-  return `https://www.amazon.in/s?k=${encodeURIComponent(query)}&tag=${AMAZON_TAG}`;
-}
+/** Amazon links for the shop panels. The tag and disclosure live in src/config/monetization.ts. */
+export { AMAZON_TAG, AMAZON_DISCLOSURE, amazonSearchUrl } from '@/config/monetization';
 
 export interface ShopLink {
   label: string;
