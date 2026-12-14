@@ -277,6 +277,18 @@ export default async function GrapPage() {
           </section>
         )}
 
+        {/* Protecting yourself */}
+        <section className="p-5 rounded-2xl bg-[#0e141f] border border-white/10 space-y-2">
+          <h2 className="text-base font-bold text-white">Protecting yourself while GRAP is on</h2>
+          <p className="text-sm text-gray-300 leading-relaxed">
+            Any GRAP stage means the air is at least Poor. Keep windows shut, run a purifier sized for the room, and wear
+            an N95 outdoors.
+          </p>
+          <Link href="/air-purifiers" className="inline-block text-xs text-emerald-400 hover:underline font-semibold">
+            Which air purifier and mask to buy →
+          </Link>
+        </section>
+
         {/* All stages */}
         <section aria-labelledby="all-stages" className="space-y-4">
           <h2 id="all-stages" className="text-xl font-bold text-white">

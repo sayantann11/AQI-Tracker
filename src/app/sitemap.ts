@@ -5,6 +5,7 @@ import { getSiteUrl } from '@/lib/site';
 import { OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
 import { GRAP_STATUS } from '@/config/grap';
 import { lastReviewed } from '@/lib/grap/schedule';
+import { GUIDE_REVIEWED } from '@/lib/purifier-guide';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
@@ -110,6 +111,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date('2026-12-07T00:00:00.000Z'),
       changeFrequency: 'monthly',
       priority: 0.7,
+    },
+    {
+      url: `${siteUrl}/air-purifiers`,
+      lastModified: new Date(`${GUIDE_REVIEWED}T00:00:00+05:30`),
+      changeFrequency: 'monthly',
+      priority: 0.75,
     },
     {
       url: `${siteUrl}/learn`,
