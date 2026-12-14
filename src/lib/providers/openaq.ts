@@ -81,7 +81,9 @@ export function readRateLimit(headers: Headers): { remaining: number; resetSecon
 export function backoffSeconds(headers: Headers): number {
   const retryAfter = Number(headers.get('retry-after'));
   if (Number.isFinite(retryAfter) && retryAfter > 0) return retryAfter;
-  return readRateLimit(headers)?.resetSeconds ?? DEFAULT_BACKOFF_S;
+  // A 429 may carry x-ratelimit-reset without x-ratelimit-remaining, so read the reset header on its own.
+  const reset = Number(headers.get('x-ratelimit-reset'));
+  return Number.isFinite(reset) && reset > 0 ? reset : DEFAULT_BACKOFF_S;
 }
 
 const PARAM_MAP: Record<string, PollutantId> = {

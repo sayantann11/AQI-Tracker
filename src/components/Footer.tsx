@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Wind, ExternalLink, BookOpen, ShieldCheck } from 'lucide-react';
+import { SupportAirScope } from '@/components/SupportAirScope';
 
 export const Footer: React.FC = () => {
   return (
@@ -176,6 +177,11 @@ export const Footer: React.FC = () => {
                 </a>
               </li>
               <li>
+                <Link href="/air-purifiers" className="hover:text-white transition-colors">
+                  Air Purifier Guide
+                </Link>
+              </li>
+              <li>
                 <Link href="/#affiliates" className="hover:text-white transition-colors">
                   Affiliate Disclosure
                 </Link>
@@ -183,6 +189,8 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
         </div>
+
+        <SupportAirScope compact />
 
         {/* Mandatory GODL Attribution & Legal Disclaimer */}
         <div className="border-t border-white/10 pt-6 space-y-2 text-[11px] text-gray-400 leading-relaxed">
@@ -216,9 +224,13 @@ export const Footer: React.FC = () => {
             © {new Date().getFullYear()} AirScope India. Continuous CPCB NAQI Tracking for Delhi NCR.
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/grap" className="hover:text-white">GRAP Stage Today</Link>
+            <span>•</span>
             <Link href="/learn" className="hover:text-white">Knowledge Centre</Link>
             <span>•</span>
             <Link href="/air-purifier-calculator" className="hover:text-white">Purifier Calculator</Link>
+            <span>•</span>
+            <Link href="/air-purifiers" className="hover:text-white">Purifier Guide</Link>
             <span>•</span>
             <Link href="/embed" className="hover:text-white">AQI Widget</Link>
             <span>•</span>

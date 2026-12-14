@@ -55,3 +55,12 @@ describe('other cities', () => {
     expect(new Set(feeds).size).toBe(feeds.length);
   });
 });
+
+describe('sitemap dates', () => {
+  it('gives live pages no lastModified and keeps real dates on fixed pages', () => {
+    const entries = sitemap();
+    expect(entries.find((e) => e.url === 'https://airscope.online/delhi')!.lastModified).toBeUndefined();
+    expect(entries.find((e) => e.url === 'https://airscope.online/delhi/saket')!.lastModified).toBeUndefined();
+    expect(entries.find((e) => e.url === 'https://airscope.online/about')!.lastModified).toBeDefined();
+  });
+});

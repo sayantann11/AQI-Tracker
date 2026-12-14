@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ShieldCheck, Wind, Sparkles, ExternalLink, Filter } from 'lucide-react';
 import { amazonLink } from '@/config/monetization';
 
@@ -74,6 +75,12 @@ export const AffiliateShowcase: React.FC = () => {
             Tested, certified HEPA purifiers, genuine N95 respirators, and laser particulate monitors
             suited for the extreme seasonal pollution in Delhi NCR.
           </p>
+          <Link
+            href="/air-purifiers"
+            className="inline-block mt-2 text-xs sm:text-sm text-emerald-400 hover:underline font-semibold"
+          >
+            Which purifier fits your room? Read the full buying guide →
+          </Link>
         </div>
 
         {/* Product Cards Grid */}

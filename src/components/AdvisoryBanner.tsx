@@ -77,10 +77,10 @@ export function AdvisoryBanner() {
           </p>
           <p className="mt-1 text-[11px] opacity-80">
             This is in the GRAP Stage {a.grapStage} range.{' '}
-            <a href="https://caqm.nic.in" target="_blank" rel="noopener noreferrer" className="underline">
-              Check CAQM
-            </a>{' '}
-            for the restrictions in force ·{' '}
+            <Link href="/grap" className="underline">
+              See the GRAP stage in force
+            </Link>{' '}
+            ·{' '}
             <Link href="/delhi" className="underline">
               Live Delhi AQI
             </Link>{' '}

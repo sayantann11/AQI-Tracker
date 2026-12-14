@@ -5,7 +5,8 @@ import { embedTargetPath, EMBED_KINDS } from '@/lib/embed';
 import { getSnapshotForTarget } from '@/lib/server/live';
 import { getSiteUrl } from '@/lib/site';
 
-export const revalidate = 300;
+/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 export function generateStaticParams() {
   return [];

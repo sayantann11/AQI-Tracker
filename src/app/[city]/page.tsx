@@ -11,9 +11,11 @@ import { CITY_ROUTE, localityPath, routedLocalities, stationPath } from '@/lib/l
 import { shareQuery } from '@/lib/places';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
+import { GRAP_STATUS } from '@/config/grap';
+import { stageInfo } from '@/lib/grap/schedule';
 
-/** Re-render with fresh live data every 15 minutes (ISR). */
-export const revalidate = 300;
+/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+export const dynamic = 'force-dynamic';
 
 interface CityPageProps {
   params: {
@@ -282,6 +284,19 @@ export default function CityPage({ params }: CityPageProps) {
           title={`${cityInfo.name} AQI right now`}
           fallback={{ city: cityInfo.name }}
         />
+
+        {/* GRAP stage in force across NCR */}
+        <Link
+          href="/grap"
+          className="block p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 hover:border-amber-400/50 transition-colors"
+        >
+          <span className="text-sm font-semibold text-amber-200">
+            {GRAP_STATUS.stage
+              ? `GRAP Stage ${GRAP_STATUS.stage} (${stageInfo(GRAP_STATUS.stage).name}) is in force across Delhi NCR, including ${cityInfo.name}.`
+              : `No GRAP stage is in force across Delhi NCR right now.`}
+          </span>{' '}
+          <span className="text-xs text-amber-300 underline">See what is restricted →</span>
+        </Link>
 
         {/* City Hero */}
         <div className="space-y-4">

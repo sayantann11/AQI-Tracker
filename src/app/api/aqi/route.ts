@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 /** CPCB can be slow; allow retries to finish on Vercel. */
 export const maxDuration = 60;
 
-const CACHE = 'public, s-maxage=300, stale-while-revalidate=600';
+const CACHE = 'public, s-maxage=60, stale-while-revalidate=120';
 
 export async function GET(request: NextRequest) {
   try {

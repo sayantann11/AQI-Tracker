@@ -4,9 +4,10 @@ import { OtherAreaPage } from '@/components/OtherAreaPage';
 import { findAreaInCity, areaSlug } from '@/lib/fixtures/other-cities';
 import { shareQuery } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
+import { otherAreaHasNoStation } from '@/lib/server/area-live';
 
-/** Re-render with fresh live data every 5 minutes (ISR). */
-export const revalidate = 300;
+/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+export const dynamic = 'force-dynamic';
 
 interface Props {
   params: { city: string; locality: string };
@@ -26,10 +27,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${area.name}, ${city.name} AQI Today – Live PM2.5 & Air Quality`;
   const description = `${area.name} AQI today, estimated from the nearest official CPCB stations. Live PM2.5, cigarette meter, health advice and the best time to open windows in ${area.name}, ${city.name}.`;
   const url = `${siteUrl}/${city.key}/${slug}`;
+  // An area with no live station within 15 km has nothing of its own to show, so search engines skip it.
+  const noStation = await otherAreaHasNoStation(area.latitude, area.longitude).catch(() => false);
   return {
     title,
     description,
     alternates: { canonical: url },
+    ...(noStation ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,

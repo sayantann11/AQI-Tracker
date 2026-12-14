@@ -110,6 +110,12 @@ export default function AirPurifierCalculatorPage() {
           </div>
         </section>
 
+        <p className="text-sm text-gray-300">
+          Know your CADR? Our{' '}
+          <Link href="/air-purifiers" className="text-emerald-400 underline">air purifier buying guide</Link> lists four
+          models by room size, with rough prices.
+        </p>
+
         <ShopLinks />
 
         <section className="space-y-3">
