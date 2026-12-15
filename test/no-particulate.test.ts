@@ -45,7 +45,8 @@ describe('stations without particulate readings', () => {
     const stations = provider
       .normalizeRecords([
         row('Sector-143, Noida - UPPCB', 'OZONE', 11, 28.5004, 77.3864),
-        row('Sector-62, Noida - IMD', 'PM2.5', 150, 28.6245, 77.357),
+        // feed values are sub-indices
+        row('Sector-62, Noida - IMD', 'PM2.5', 320, 28.6245, 77.357),
         row('Sector-62, Noida - IMD', 'PM10', 200, 28.6245, 77.357),
         row('Sector-62, Noida - IMD', 'NO2', 40, 28.6245, 77.357),
       ])
@@ -59,7 +60,7 @@ describe('stations without particulate readings', () => {
 
     const summary = summarizeStations(stations);
     expect(summary.activeStationCount).toBe(1);
-    expect(summary.minStation?.aqi).toBeGreaterThan(300);
+    expect(summary.minStation?.aqi).toBe(320);
     expect(summary.avgAqi).toBe(summary.minStation?.aqi);
   });
 });
