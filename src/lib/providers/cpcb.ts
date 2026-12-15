@@ -6,7 +6,7 @@ import {
 } from '@/types/aqi';
 import { AQIDataProvider, ProviderAttribution } from './types';
 import { DELHI_NCR_STATIONS, StationMetadata } from '../fixtures/delhi-stations';
-import { calculateNationalAQI, calculateSubIndex } from '../aqi/calculator';
+import { aggregateSubIndices, concentrationFromSubIndex } from '../aqi/calculator';
 import { getAQICategory } from '../aqi/category';
 import { CPCBRecordFixture } from '../fixtures/cpcb-sample';
 import { matchStationByCoordinates } from '../utils/geo';
@@ -295,11 +295,12 @@ export class CPCBProvider implements AQIDataProvider {
       }
 
       if (pollutantId && rawAvg !== undefined && rawAvg !== null && rawAvg !== '') {
+        // The feed's min/avg/max are CPCB sub-indices (0-500), not concentrations: the dataset is the
+        // "Real time Air Quality Index", its station AQI is the highest of them, and on Dec 15, 2026 at
+        // about 8 AM they averaged 189 across Delhi while CPCB reported Delhi's AQI as 185. Reading them as
+        // µg/m³ nearly doubled every AQI, and turned CO sub-indices like 30 into "30 mg/m³".
         const numAvg = parseFloat(String(rawAvg));
-        // Ambient CO is ~0.2-10 mg/m3. Some feed rows report CO on another scale (values like 88-140),
-        // which would pin the AQI at 500; treat those readings as invalid.
-        const implausible = pollutantId === 'co' && numAvg > 30;
-        if (!isNaN(numAvg) && !implausible) {
+        if (!isNaN(numAvg) && numAvg >= 0 && numAvg <= 500) {
           const station = stationsMap.get(stationKey)!;
           station.pollutants[pollutantId] = {
             avg: numAvg,
@@ -330,8 +331,8 @@ export class CPCBProvider implements AQIDataProvider {
       const isStale = isMeasurementStale(updateDate, now);
       const freshnessStatus = getFreshnessStatus(updateDate, now);
 
-      // Build pollutant readings and sub-indices
-      const pollutantConcentrations: Partial<Record<PollutantId, number | null>> = {};
+      // Build pollutant readings: the feed gives sub-indices, concentrations are derived from them
+      const feedSubIndices: Partial<Record<PollutantId, number | null>> = {};
       const fullPollutants: Record<PollutantId, PollutantReading> = {
         pm25: { id: 'pm25', name: 'Fine Particles', formula: 'PM2.5', value: null, unit: 'µg/m³', subIndex: null, isAvailable: false, pollutantStatus: 'not_monitored' },
         pm10: { id: 'pm10', name: 'Coarse Particles', formula: 'PM10', value: null, unit: 'µg/m³', subIndex: null, isAvailable: false, pollutantStatus: 'not_monitored' },
@@ -345,16 +346,16 @@ export class CPCBProvider implements AQIDataProvider {
       for (const [pId, pData] of Object.entries(stationData.pollutants)) {
         const id = pId as PollutantId;
         if (pData) {
-          const val = pData.avg;
-          pollutantConcentrations[id] = val;
-          const sub = calculateSubIndex(id, val);
+          const sub = Math.round(pData.avg);
+          feedSubIndices[id] = sub;
+          const val = concentrationFromSubIndex(id, sub);
           fullPollutants[id] = {
             ...fullPollutants[id],
             value: val,
             subIndex: sub,
-            min: pData.min,
-            max: pData.max,
-            avg: pData.avg,
+            min: concentrationFromSubIndex(id, pData.min) ?? undefined,
+            max: concentrationFromSubIndex(id, pData.max) ?? undefined,
+            avg: val ?? undefined,
             isAvailable: true,
             pollutantStatus: 'available',
           };
@@ -362,7 +363,7 @@ export class CPCBProvider implements AQIDataProvider {
       }
 
       // Calculate NAQI
-      const aqiResult = calculateNationalAQI(pollutantConcentrations);
+      const aqiResult = aggregateSubIndices(feedSubIndices);
       const category = getAQICategory(aqiResult.aqi);
 
       let qualityStatus: StationMeasurement['dataQualityStatus'] = 'active';

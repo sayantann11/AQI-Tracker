@@ -33,6 +33,26 @@ export function calculateSubIndex(pollutantId: PollutantId, concentration: numbe
   return 0;
 }
 
+/**
+ * Inverse of calculateSubIndex: the concentration that gives this sub-index (CPCB breakpoints, linear inside
+ * each band). The CPCB data.gov.in feed publishes sub-indices, so this turns them back into µg/m³ (mg/m³ for CO).
+ */
+export function concentrationFromSubIndex(pollutantId: PollutantId, subIndex: number | null): number | null {
+  if (subIndex === null || subIndex === undefined || isNaN(subIndex) || subIndex < 0) return null;
+  const ranges = CPCB_BREAKPOINTS[pollutantId];
+  if (!ranges || ranges.length === 0) return null;
+  const i = Math.min(subIndex, 500);
+  for (const r of ranges) {
+    if (i >= r.iLow && i <= r.iHigh) {
+      const c = r.cLow + ((i - r.iLow) * (r.cHigh - r.cLow)) / (r.iHigh - r.iLow);
+      return pollutantId === 'co' ? Math.round(c * 10) / 10 : Math.round(c);
+    }
+  }
+  // between two bands (e.g. 50.5): use the lower band's top
+  const below = [...ranges].reverse().find((r) => i > r.iHigh);
+  return below ? below.cHigh : 0;
+}
+
 export interface AQICalculationResult {
   aqi: number | null;
   prominentPollutant: PollutantId | null;
@@ -53,19 +73,34 @@ export function calculateNationalAQI(
   readings: Partial<Record<PollutantId, number | null>>
 ): AQICalculationResult {
   const subIndices: Partial<Record<PollutantId, number>> = {};
-  let validCount = 0;
-  let hasParticulate = false;
-
   for (const [key, value] of Object.entries(readings)) {
     const pollutantId = key as PollutantId;
     if (value !== null && value !== undefined && !isNaN(value) && value >= 0) {
       const sub = calculateSubIndex(pollutantId, value);
-      if (sub !== null) {
-        subIndices[pollutantId] = sub;
-        validCount++;
-        if (pollutantId === 'pm25' || pollutantId === 'pm10') {
-          hasParticulate = true;
-        }
+      if (sub !== null) subIndices[pollutantId] = sub;
+    }
+  }
+  return aggregateSubIndices(subIndices);
+}
+
+/**
+ * Overall AQI from per-pollutant sub-indices (the same sufficiency rules as calculateNationalAQI).
+ * Use this when a feed already publishes sub-indices, as the CPCB data.gov.in feed does.
+ */
+export function aggregateSubIndices(
+  input: Partial<Record<PollutantId, number | null>>
+): AQICalculationResult {
+  const subIndices: Partial<Record<PollutantId, number>> = {};
+  let validCount = 0;
+  let hasParticulate = false;
+
+  for (const [key, value] of Object.entries(input)) {
+    const pollutantId = key as PollutantId;
+    if (value !== null && value !== undefined && !isNaN(value) && value >= 0) {
+      subIndices[pollutantId] = Math.min(500, Math.round(value));
+      validCount++;
+      if (pollutantId === 'pm25' || pollutantId === 'pm10') {
+        hasParticulate = true;
       }
     }
   }
