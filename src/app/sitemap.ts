@@ -101,6 +101,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      // Rendered live on every request; the ranking changes every hour.
+      url: `${siteUrl}/most-polluted-areas-today`,
+      changeFrequency: 'hourly',
+      priority: 0.9,
+    },
+    {
       url: `${siteUrl}/embed`,
       lastModified: new Date('2026-12-07T00:00:00.000Z'),
       changeFrequency: 'monthly',
