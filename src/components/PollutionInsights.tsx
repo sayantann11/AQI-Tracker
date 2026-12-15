@@ -4,6 +4,14 @@ import React from 'react';
 import { StationMeasurement, CitySummary } from '@/types/aqi';
 import { Flame, Trees, Building2, AlertTriangle, Info, TrendingUp } from 'lucide-react';
 
+/** "Primary: PM10 (153 µg/m³)", using the prominent pollutant's own reading, not always PM2.5's. */
+function primaryLabel(s: StationMeasurement): string {
+  const id = s.prominentPollutant ?? 'pm25';
+  const p = s.pollutants[id];
+  const name = p?.formula ?? id.toUpperCase();
+  return p?.value !== null && p?.value !== undefined ? `Primary: ${name} (${p.value} ${p.unit})` : `Primary: ${name}`;
+}
+
 interface PollutionInsightsProps {
   stations: StationMeasurement[];
   cities: CitySummary[];
@@ -65,11 +73,7 @@ export const PollutionInsights: React.FC<PollutionInsightsProps> = ({
                     {worstStation.name}
                   </h3>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Primary: {worstStation.prominentPollutant?.toUpperCase() || 'PM2.5'} (
-                    {worstStation.pollutants.pm25.value !== null
-                      ? `${worstStation.pollutants.pm25.value} µg/m³`
-                      : '—'}
-                    )
+                    {primaryLabel(worstStation)}
                   </p>
                 </div>
                 <div className="text-right">
@@ -108,11 +112,7 @@ export const PollutionInsights: React.FC<PollutionInsightsProps> = ({
                     {bestStation.name}
                   </h3>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Primary: {bestStation.prominentPollutant?.toUpperCase() || 'PM2.5'} (
-                    {bestStation.pollutants.pm25.value !== null
-                      ? `${bestStation.pollutants.pm25.value} µg/m³`
-                      : '—'}
-                    )
+                    {primaryLabel(bestStation)}
                   </p>
                 </div>
                 <div className="text-right">

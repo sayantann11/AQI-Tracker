@@ -47,6 +47,7 @@ export interface AQICalculationResult {
  * - At least 3 valid pollutants must be present.
  * - At least one must be particulate matter (PM2.5 or PM10).
  * - Overall AQI is the maximum of all valid sub-indices.
+ * Without any particulate reading the AQI is null (no data), never a gases-only number.
  */
 export function calculateNationalAQI(
   readings: Partial<Record<PollutantId, number | null>>
@@ -73,10 +74,22 @@ export function calculateNationalAQI(
   // Requires at least 3 pollutants with at least one PM2.5 or PM10
   const isSufficient = validCount >= 3 && hasParticulate;
 
+  // Without PM2.5 or PM10 there is no AQI to report. In Delhi NCR particulates almost always set the AQI,
+  // so a max over the gases alone (often a lone ozone reading) would show a made-up low AQI, rank the
+  // station as the cleanest and pull averages down. Return null so callers treat the station as offline.
+  if (!hasParticulate) {
+    return {
+      aqi: null,
+      prominentPollutant: null,
+      isSufficient: false,
+      activeCount: validCount,
+      subIndices,
+    };
+  }
+
   if (!isSufficient) {
-    // If not officially sufficient according to CPCB 3-pollutant rule,
-    // we still return the max sub-index as provisional if particulate exists,
-    // but flag isSufficient as false.
+    // Particulate exists but fewer than 3 pollutants: return the max sub-index as provisional,
+    // flagged with isSufficient false.
     let provisionalMax: number | null = null;
     let prominent: PollutantId | null = null;
 
