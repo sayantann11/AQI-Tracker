@@ -405,6 +405,9 @@ export function HomeClient({ initialCompact }: { initialCompact: CompactResponse
                 <Link href="/grap" className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-300 font-semibold transition-colors">
                   GRAP Stage Today →
                 </Link>
+                <Link href="/most-polluted-areas-today" className="px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-300 font-semibold transition-colors">
+                  Most Polluted Areas Today →
+                </Link>
                 <Link href="/delhi" className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 font-semibold transition-colors">
                   All 18 Delhi CAAQMS Stations →
                 </Link>
