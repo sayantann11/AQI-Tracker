@@ -1,10 +1,12 @@
 import type { StationMeasurement } from '@/types/aqi';
 import { isActive } from './board';
 import { cigarettesPerDay } from './exposure';
+import { parseStationName } from '../utils/station-names';
 
 /**
  * Live "most polluted areas" ranking. Stations are ranked by measured PM2.5, the pollutant that drives
- * Delhi's winter AQI. Estimates, stale stations and stations with no PM2.5 reading are left out, so a
+ * Delhi's winter AQI. Only stations in the cities the page names are ranked (so Meerut, Sonipat and other
+ * outer towns don't appear). Estimates, stale stations and stations with no PM2.5 reading are left out, so a
  * station whose AQI is set by a gas reading can't top or bottom the list.
  */
 export interface RankedStation {
@@ -28,14 +30,26 @@ export interface CityAverage {
 /** Cities shown in the city table, in the order people think of them. */
 export const RANKING_CITIES = ['Delhi', 'Gurugram', 'Noida', 'Ghaziabad', 'Faridabad', 'Greater Noida'] as const;
 
-export function rankStations(stations: StationMeasurement[]): RankedStation[] {
+/**
+ * Short display name: drops the operating agency ("Nathu Colony, Ballabgarh - HSPCB" -> "Nathu Colony") and a
+ * trailing ", <city>" that the page already adds ("Sector-62, Noida" in Noida -> "Sector-62").
+ */
+export function displayStationName(raw: string, city: string): string {
+  const { name } = parseStationName(raw);
+  const suffix = `, ${city}`.toLowerCase();
+  if (city && name.toLowerCase().endsWith(suffix)) return name.slice(0, name.length - suffix.length).trim() || name;
+  return name;
+}
+
+export function rankStations(stations: StationMeasurement[], cities: readonly string[] = RANKING_CITIES): RankedStation[] {
   const out: RankedStation[] = [];
   for (const s of stations) {
     const pm = s.pollutants?.pm25;
+    if (!cities.includes(s.city)) continue;
     if (!isActive(s) || !pm || !pm.isAvailable || typeof pm.value !== 'number' || !Number.isFinite(pm.value) || pm.value <= 0) continue;
     out.push({
       id: s.id,
-      name: s.name,
+      name: displayStationName(s.name, s.city),
       city: s.city,
       pm25: Math.round(pm.value),
       aqi: s.aqi as number,

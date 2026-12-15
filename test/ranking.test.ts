@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rankStations, cityAverages, newestReading } from '../src/lib/aqi/ranking';
+import { rankStations, cityAverages, newestReading, displayStationName } from '../src/lib/aqi/ranking';
 import type { StationMeasurement } from '../src/types/aqi';
 
 const st = (id: string, city: string, aqi: number | null, pm25: number | null, extra: Partial<StationMeasurement> = {}) =>
@@ -35,6 +35,26 @@ describe('rankStations', () => {
   it('a high gas-driven AQI does not outrank higher PM2.5', () => {
     const r = rankStations([st('co', 'Faridabad', 353, 67), st('pm', 'Delhi', 330, 200)]);
     expect(r[0].id).toBe('pm');
+  });
+
+  it('leaves out stations outside the ranked NCR cities', () => {
+    const r = rankStations([st('m', 'Meerut', 90, 35), st('b', 'Ballabgarh', 146, 28), st('g', 'Ghaziabad', 56, 22)]);
+    expect(r.map((x) => x.id)).toEqual(['g']);
+  });
+
+  it('shows short station names', () => {
+    const r = rankStations([st('n62', 'Noida', 200, 80, { name: 'Sector-62, Noida' })]);
+    expect(r[0].name).toBe('Sector-62');
+  });
+});
+
+describe('displayStationName', () => {
+  it('drops the agency and a repeated city', () => {
+    expect(displayStationName('Nathu Colony, Ballabgarh - HSPCB', 'Ballabgarh')).toBe('Nathu Colony');
+    expect(displayStationName('Sector-4C Shatabdi Nagar, Meerut-UPPCB', 'Meerut')).toBe('Sector-4C Shatabdi Nagar');
+    expect(displayStationName('Sector-51, Gurugram', 'Gurugram')).toBe('Sector-51');
+    expect(displayStationName('IHBAS, Dilshad Garden', 'Delhi')).toBe('IHBAS, Dilshad Garden');
+    expect(displayStationName('Nehru Nagar', 'Delhi')).toBe('Nehru Nagar');
   });
 });
 
