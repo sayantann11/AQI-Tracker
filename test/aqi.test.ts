@@ -92,6 +92,8 @@ describe('CPCB Data Sufficiency and Overall AQI Aggregation', () => {
       co: 1.0,
     });
     expect(noPmResult.isSufficient).toBe(false);
+    expect(noPmResult.aqi).toBeNull();
+    expect(noPmResult.prominentPollutant).toBeNull();
 
     // 3 pollutants with PM2.5: valid CPCB NAQI
     const validResult = calculateNationalAQI({
