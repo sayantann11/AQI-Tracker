@@ -229,6 +229,10 @@ export function assignRegistry(feed: Map<string, FeedStation>): Map<string, Stat
   return out;
 }
 
+/** After a 429 this instance leaves the feed alone for a minute; asking again at once only extends the limit. */
+const RATE_LIMIT_PAUSE_MS = 60_000;
+let pausedUntil = 0;
+
 export class CPCBProvider implements AQIDataProvider {
   readonly id = 'cpcb';
   readonly name = 'CPCB Official (data.gov.in)';
@@ -259,6 +263,8 @@ export class CPCBProvider implements AQIDataProvider {
       );
     }
 
+    if (Date.now() < pausedUntil) throw new Error('CPCB API error: paused after HTTP 429');
+
     // The feed is national (~3-4k rows). Page through it so no station is silently cut off.
     const PAGE = 1000;
     const records: CPCBRecordFixture[] = [];
@@ -283,6 +289,7 @@ export class CPCBProvider implements AQIDataProvider {
           });
           if (response.ok) break;
           lastErr = new Error(`HTTP ${response.status}`);
+          if (response.status === 429) pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
           if (response.status < 500) break; // 4xx: no point retrying
         } catch (e) {
           lastErr = e;

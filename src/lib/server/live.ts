@@ -9,6 +9,7 @@ import type { HourlyPoint } from '../aqi/exposure';
 import { CITY_CENTERS, findStation, findPlace } from '../places';
 import { getCityBoard, getOtherStations } from './cities';
 import { OTHER_CITY_BY_KEY, findOtherArea, type OtherCity, type OtherArea } from '../fixtures/other-cities';
+import { lastGoodCopy, rejudge } from './last-good';
 import { isActive } from '../aqi/board';
 import { feedWindow } from '../aqi/feed-window';
 
@@ -47,13 +48,21 @@ const getLatestCached = unstable_cache(
 
 /** A page waits this long for the feed before falling back (CPCB can be slow). */
 const LIVE_TIMEOUT_MS = 9000;
-/** Last good data in this server instance. Its readings keep their real timestamps, so stale data still says so. */
+const sharedLastGood = lastGoodCopy(getLatestCached, 'aqi-latest-last-good-v1');
+/** Last good data in this server instance; the shared copy covers instances that have none yet. */
 let lastGood: AQIApiResponse | null = null;
+
+/** Older data for when the live read failed. Freshness is judged again, so old readings say they are old. */
+async function fallbackData(): Promise<AQIApiResponse | null> {
+  const data = lastGood ?? (await sharedLastGood.read());
+  return data && { ...data, stations: data.stations.map((s) => rejudge(s)) };
+}
 
 /** Latest data for the current feed window, or the last good data when the feed is slow or down. */
 export async function getLatestData(): Promise<AQIApiResponse | null> {
-  const fresh = getLatestCached(feedWindow()).then((d) => {
+  const fresh = getLatestCached(feedWindow()).then(async (d) => {
     lastGood = d;
+    await sharedLastGood.save();
     return d;
   });
   fresh.catch(() => undefined); // a late failure after the timeout must not be unhandled
@@ -62,9 +71,9 @@ export async function getLatestData(): Promise<AQIApiResponse | null> {
     timer = setTimeout(() => resolve(null), LIVE_TIMEOUT_MS);
   });
   try {
-    return (await Promise.race([fresh, timeout])) ?? lastGood;
+    return (await Promise.race([fresh, timeout])) ?? (await fallbackData());
   } catch {
-    return lastGood;
+    return fallbackData();
   } finally {
     clearTimeout(timer);
   }
