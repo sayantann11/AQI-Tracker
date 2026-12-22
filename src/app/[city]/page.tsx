@@ -9,6 +9,7 @@ import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { CITY_ROUTE, localityPath, routedLocalities, stationPath } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
+import { stationSearchName } from '@/lib/station-label';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
 import { GRAP_STATUS } from '@/config/grap';
@@ -191,7 +192,9 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
   const url = `${siteUrl}/${params.city.toLowerCase()}`;
 
-  const shortTitle = `${cityInfo.name} AQI Today – Live Air Quality Index & PM2.5`;
+  // Many people still search for Gurugram by its old name
+  const titleName = cityInfo.name === 'Gurugram' ? 'Gurugram (Gurgaon)' : cityInfo.name;
+  const shortTitle = `${titleName} AQI Today – Live Air Quality Index & PM2.5`;
   return {
     title: shortTitle,
     description: cityInfo.description,
@@ -339,7 +342,7 @@ export default function CityPage({ params }: CityPageProps) {
                   <h3 className="font-bold text-base text-white">
                     {stationPath(station) ? (
                       <Link href={stationPath(station)!} className="hover:text-emerald-400">
-                        {station.name} AQI
+                        {stationSearchName(station)} AQI
                       </Link>
                     ) : (
                       station.name

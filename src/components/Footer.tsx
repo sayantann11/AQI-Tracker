@@ -5,6 +5,16 @@ import Link from 'next/link';
 import { Wind, ExternalLink, BookOpen, ShieldCheck } from 'lucide-react';
 import { SupportAirScope } from '@/components/SupportAirScope';
 
+/** Kept as plain text so the footer (a client component) does not pull the whole city data file into the browser. */
+export const OTHER_CITY_LINKS: Array<[key: string, name: string]> = [
+  ['mumbai', 'Mumbai'],
+  ['kolkata', 'Kolkata'],
+  ['bengaluru', 'Bengaluru'],
+  ['chennai', 'Chennai'],
+  ['lucknow', 'Lucknow'],
+  ['patna', 'Patna'],
+];
+
 export const Footer: React.FC = () => {
   return (
     <footer className="w-full bg-[#070a0e] border-t border-white/10 text-gray-400 text-xs">
@@ -190,6 +200,15 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
+        <nav aria-label="AQI in other cities" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+          <span className="font-bold text-white uppercase font-mono text-[11px] tracking-wider">Other Cities</span>
+          {OTHER_CITY_LINKS.map(([key, name]) => (
+            <Link key={key} href={`/${key}`} className="hover:text-emerald-400 transition-colors">
+              {name} AQI
+            </Link>
+          ))}
+        </nav>
+
         <SupportAirScope compact />
 
         {/* Mandatory GODL Attribution & Legal Disclaimer */}
@@ -223,7 +242,9 @@ export const Footer: React.FC = () => {
           <div>
             © {new Date().getFullYear()} AirScope India. Continuous CPCB NAQI Tracking for Delhi NCR.
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link href="/cities" className="hover:text-white">All Cities and Areas</Link>
+            <span>•</span>
             <Link href="/grap" className="hover:text-white">GRAP Stage Today</Link>
             <span>•</span>
             <Link href="/most-polluted-areas-today" className="hover:text-white">Most Polluted Today</Link>

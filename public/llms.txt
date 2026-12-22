@@ -4,6 +4,7 @@
 
 ## Key pages
 - [Live Delhi NCR AQI map and station table](/)
+- [All cities and areas](/cities)
 - [Delhi AQI by station](/delhi)
 - [Noida AQI](/noida)
 - [Gurugram AQI](/gurugram)

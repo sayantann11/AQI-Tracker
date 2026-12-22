@@ -107,6 +107,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${siteUrl}/cities`,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
       url: `${siteUrl}/embed`,
       lastModified: new Date('2026-12-07T00:00:00.000Z'),
       changeFrequency: 'monthly',
