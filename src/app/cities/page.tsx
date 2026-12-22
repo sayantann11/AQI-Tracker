@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { getSiteUrl } from '@/lib/site';
-import { siteIndex, type PageLink } from '@/lib/site-index';
+import { indiaByState, siteIndex, type PageLink } from '@/lib/site-index';
 
 const siteUrl = getSiteUrl();
 const title = 'AQI by City and Area in India – All Live Pages';
 const description =
-  'Find live AQI for your city or area: Delhi, Noida, Gurugram, Ghaziabad, Faridabad, Mumbai, Kolkata, Bengaluru, Chennai, Lucknow and Patna, from official CPCB stations.';
+  'Find live AQI for your city: every Indian city with an official CPCB station, from Delhi, Mumbai, Pune, Hyderabad, Jaipur and Ahmedabad to Leh and Thiruvananthapuram.';
 
 export const metadata: Metadata = {
   title,
@@ -41,6 +41,7 @@ function Links({ heading, links }: { heading: string; links: PageLink[] }) {
 
 export default function CitiesPage() {
   const cities = siteIndex();
+  const states = indiaByState();
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -60,12 +61,16 @@ export default function CitiesPage() {
             Pick your city or area to see its AQI right now. Places with an official monitor show that station&apos;s own reading.
             Other areas show an estimate from the nearest official stations, and say so on the page.
           </p>
+          <p className="text-sm">
+            <Link href="/most-polluted-cities-in-india" className="text-emerald-400 hover:underline">See all cities ranked by AQI right now →</Link>
+          </p>
           <nav aria-label="Jump to a city" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
             {cities.map((c) => (
               <a key={c.href} href={`#${c.href.slice(1)}`} className="text-emerald-400 hover:underline">
                 {c.name}
               </a>
             ))}
+            <a href="#all-india" className="text-emerald-400 hover:underline">More cities by state</a>
           </nav>
         </header>
         {cities.map((c) => (
@@ -80,6 +85,12 @@ export default function CitiesPage() {
             <Links heading="Area estimates" links={c.areas} />
           </section>
         ))}
+        <section id="all-india" className="space-y-6 border-t border-white/10 pt-6 scroll-mt-20">
+          <h2 className="text-xl font-bold text-white">More cities by state</h2>
+          {states.map((g) => (
+            <Links key={g.state} heading={g.state} links={g.cities} />
+          ))}
+        </section>
         <p className="text-xs text-gray-500">Source: CPCB (Central Pollution Control Board) real-time data via data.gov.in.</p>
       </main>
       <Footer />

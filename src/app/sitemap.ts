@@ -2,9 +2,10 @@ import { MetadataRoute } from 'next';
 import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
 import { hasStationNearby, localityPath, routedLocalities } from '@/lib/localities';
 import { getSiteUrl } from '@/lib/site';
-import { OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
+import { ALL_OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
 import { GRAP_STATUS } from '@/config/grap';
 import { lastReviewed } from '@/lib/grap/schedule';
+import { YEAR_CITIES, YEAR_META } from '@/lib/year-in-air';
 import { GUIDE_REVIEWED } from '@/lib/purifier-guide';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -24,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   // Cities outside NCR (live station data comes from the CPCB feed) and their areas
-  const otherCityUrls2: MetadataRoute.Sitemap = OTHER_CITIES.flatMap((c) => [
+  const otherCityUrls2: MetadataRoute.Sitemap = ALL_OTHER_CITIES.flatMap((c) => [
     { url: `${siteUrl}/${c.key}`, changeFrequency: 'hourly' as const, priority: 0.8 },
     ...c.areas.map((a) => ({
       url: `${siteUrl}/${c.key}/${areaSlug(a.name)}`,
@@ -106,6 +107,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'hourly',
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/most-polluted-cities-in-india`,
+      changeFrequency: 'hourly',
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/year-in-air-2026`,
+      lastModified: new Date(`${YEAR_META.built}T00:00:00+05:30`),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    ...YEAR_CITIES.map((c) => ({
+      url: `${siteUrl}/year-in-air-2026/${c.key}`,
+      lastModified: new Date(`${YEAR_META.built}T00:00:00+05:30`),
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
     {
       url: `${siteUrl}/cities`,
       changeFrequency: 'weekly',

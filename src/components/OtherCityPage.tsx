@@ -8,8 +8,15 @@ import { AdSlot } from '@/components/AdSlot';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { MapPin, ShieldCheck, Wind } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
-import { getCityBoard } from '@/lib/server/cities';
+import { getCityBoard, getIndiaRanking } from '@/lib/server/cities';
 import { OTHER_CITIES, areaSlug, type OtherCity } from '@/lib/fixtures/other-cities';
+import { rankSentences } from '@/lib/aqi/india-ranking';
+import { summarizeWeek } from '@/lib/aqi/area-insights';
+import { fetchPastPm25 } from '@/lib/providers/forecast';
+import { calculateDistanceKm } from '@/lib/utils/geo';
+import { WeekPattern } from '@/components/WeekPattern';
+import { liveCityFaqs } from '@/lib/aqi/city-faqs';
+import { yearFor } from '@/lib/year-in-air';
 import { isActive } from '@/lib/aqi/board';
 
 const time = (iso: string) =>
@@ -52,11 +59,25 @@ function StationCard({ s }: { s: StationMeasurement }) {
 /** City page for a city outside Delhi NCR: live station table straight from the CPCB feed. */
 export async function OtherCityPage({ city }: { city: OtherCity }) {
   const siteUrl = getSiteUrl();
-  const board = await getCityBoard(city);
+  const [board, ranking, past] = await Promise.all([
+    getCityBoard(city),
+    getIndiaRanking(),
+    fetchPastPm25(city.latitude, city.longitude),
+  ]);
+  const week = summarizeWeek(past);
+  const standing = rankSentences(ranking, city.key);
+  const nearby = ranking
+    .filter((r) => r.key !== city.key)
+    .map((r) => ({ ...r, km: Math.round(calculateDistanceKm(city.latitude, city.longitude, r.lat, r.lng)) }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 8);
   const stations = board
     ? [...board.stations].sort((a, b) => (b.aqi ?? -1) - (a.aqi ?? -1))
     : [];
   const summary = board?.summary;
+
+  const faqs = city.faqs.length > 0 ? city.faqs : liveCityFaqs(city, board, week);
+  const year = yearFor(city.key);
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -69,7 +90,7 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: city.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   };
 
   return (
@@ -93,7 +114,7 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
             {summary && (
               <>
                 <span>•</span>
-                <span>{summary.stationCount} CPCB network stations</span>
+                <span>{summary.stationCount} CPCB network station{summary.stationCount === 1 ? '' : 's'}</span>
               </>
             )}
           </div>
@@ -102,12 +123,31 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
           {summary && summary.avgAqi !== null && summary.maxStation && summary.minStation && (
             <p className="text-sm text-gray-300 max-w-3xl leading-relaxed">
               Right now the {city.name} average is <strong className="text-white">{summary.avgAqi}</strong> across{' '}
-              {summary.activeStationCount} reporting stations. The highest reading is{' '}
-              <strong className="text-white">{summary.maxStation.aqi}</strong> at {summary.maxStation.name} and the lowest is{' '}
-              <strong className="text-white">{summary.minStation.aqi}</strong> at {summary.minStation.name}.
+              {summary.activeStationCount} reporting station{summary.activeStationCount === 1 ? '' : 's'}.
+              {summary.activeStationCount > 1 && (
+                <>
+                  {' '}The highest reading is <strong className="text-white">{summary.maxStation.aqi}</strong> at {summary.maxStation.name} and
+                  the lowest is <strong className="text-white">{summary.minStation.aqi}</strong> at {summary.minStation.name}.
+                </>
+              )}
             </p>
           )}
         </div>
+
+        {(standing.length > 0 || year) && (
+          <section className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-3">
+            <h2 className="text-base font-bold text-white">How {city.name} compares</h2>
+            {standing.length > 0 && <p className="text-sm text-gray-300 leading-relaxed">{standing.join(' ')}</p>}
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link href="/most-polluted-cities-in-india" className="text-emerald-400 hover:underline">All cities ranked →</Link>
+              {year && (
+                <Link href={`/year-in-air-2026/${city.key}`} className="text-emerald-400 hover:underline">
+                  {city.name}&apos;s year in air: about {year.cigarettes.toLocaleString('en-IN')} cigarettes →
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
 
         <div className="space-y-4">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
@@ -127,6 +167,9 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
           )}
         </div>
 
+        {week && <WeekPattern name={city.name} week={week} />}
+
+        {city.areas.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-bold text-white">AQI in {city.name} areas</h2>
           <p className="text-xs text-gray-400">These areas have no official monitor, so we estimate their AQI from the nearest CPCB stations.</p>
@@ -142,7 +185,9 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
             ))}
           </div>
         </div>
+        )}
 
+        {city.airPollutionProfile && city.healthContext && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div className="p-6 rounded-2xl bg-[#0e141f] border border-white/10 space-y-3">
             <h3 className="font-bold text-base text-white flex items-center gap-2">
@@ -159,16 +204,40 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
             <p className="text-xs text-gray-300 leading-relaxed">{city.healthContext}</p>
           </div>
         </div>
+        )}
 
+        {nearby.length > 0 && (
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold text-white">AQI in cities near {city.name}</h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
+              {nearby.map((n) => (
+                <li key={n.key}>
+                  <Link
+                    href={`/${n.key}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200"
+                  >
+                    <span>
+                      {n.name} <span className="block text-xs text-gray-400">{n.km} km away</span>
+                    </span>
+                    <span className="font-mono font-bold" style={{ color: n.color }}>{n.aqi}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {faqs.length > 0 && (
         <div className="space-y-4 pt-4 border-t border-white/10">
           <h2 className="text-lg font-bold text-white">Frequently asked questions</h2>
-          {city.faqs.map((f) => (
+          {faqs.map((f) => (
             <div key={f.q} className="p-5 rounded-xl bg-[#0e141f] border border-white/10">
               <h3 className="font-semibold text-sm text-white mb-2">{f.q}</h3>
               <p className="text-xs text-gray-300 leading-relaxed">{f.a}</p>
             </div>
           ))}
         </div>
+        )}
 
         {summary && summary.avgAqi !== null && summary.avgAqi > 200 && (
           <ShopLinks title={`Recommended purifiers and N95 masks for ${city.name}`} />
@@ -182,6 +251,7 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
                 {c.name} AQI
               </Link>
             ))}
+            <Link href="/cities" className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400">All cities</Link>
             <Link href="/delhi" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white">Delhi AQI</Link>
             <Link href="/air-purifier-calculator" className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400">Air purifier calculator</Link>
             <Link href="/learn/indian-aqi-categories" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white">AQI categories</Link>

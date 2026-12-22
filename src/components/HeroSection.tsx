@@ -180,14 +180,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
             <div className="space-y-2">
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]">
-                Delhi NCR AQI today <br />
+                Live AQI <br className="hidden sm:block" />{' '}
                 <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                  live, by station.
+                  across India.
                 </span>
               </h1>
               <p className="text-base sm:text-lg text-gray-400 max-w-xl font-normal leading-relaxed">
-                Live air quality for Delhi, Noida, Gurugram, Faridabad and Ghaziabad from official CPCB, DPCC, UPPCB and HSPCB
-                stations, with health guidance for every AQI band.
+                Search any place in India, or pick a Delhi NCR station below. Readings come from official CPCB stations and
+                update every hour.
               </p>
             </div>
 

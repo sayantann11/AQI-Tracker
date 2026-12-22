@@ -38,10 +38,13 @@ const InteractiveMap = dynamic(
 export function HomeClient({
   initialCompact,
   directory,
+  india,
 }: {
   initialCompact: CompactResponse | null;
   /** Server-rendered links to every city and station page */
   directory?: React.ReactNode;
+  /** Server-rendered national ranking block */
+  india?: React.ReactNode;
 }) {
   // The server sends a smaller copy of the live data; the static text it leaves out is put back here.
   const initialData = useMemo(() => expandResponse(initialCompact), [initialCompact]);
@@ -262,9 +265,9 @@ export function HomeClient({
 
         {!currentStation && (
           <div className="max-w-7xl mx-auto px-4 py-24 text-center text-sm text-gray-400" aria-live="polite">
-            <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-3">Delhi NCR AQI today</h1>
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-3">Live AQI across India</h1>
             <p className="max-w-xl mx-auto mb-8 text-gray-400">
-              Live air quality for Delhi, Noida, Gurugram, Faridabad and Ghaziabad from official CPCB, DPCC, UPPCB and HSPCB stations.
+              Hourly readings from every official CPCB station in India, from Delhi and Mumbai to small towns.
             </p>
             {isLoading ? (
               <div className="space-y-3">
@@ -292,6 +295,8 @@ export function HomeClient({
 
         {/* Sponsor Ad Placement (Leaderboard) */}
         <AdSlot slotId="hero-leaderboard-top" format="leaderboard" />
+
+        {india}
 
         {/* Monitored Pollutant Cards */}
         {currentStation && <PollutantCards station={currentStation} />}
@@ -360,13 +365,11 @@ export function HomeClient({
                 AirScope Knowledge & Regional Network
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Delhi AQI Today: Real-Time Air Quality Across Delhi NCR
+                Air quality by city, across India
               </h2>
               <p className="text-sm text-gray-300 max-w-3xl leading-relaxed">
-                AirScope India tracks continuous air quality telemetry from official CAAQMS monitoring
-                stations operated by the Central Pollution Control Board (CPCB), Delhi Pollution Control
-                Committee (DPCC), Uttar Pradesh PCB, and Haryana SPCB. Access hyperlocal live AQI, PM2.5,
-                and PM10 readings for your neighborhood.
+                AirScope shows live AQI, PM2.5 and PM10 from every official station the Central Pollution
+                Control Board (CPCB) publishes, plus area estimates for places between stations.
               </p>
             </div>
 

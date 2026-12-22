@@ -29,8 +29,8 @@ export const Footer: React.FC = () => {
               <span className="font-extrabold text-base text-white tracking-tight">AirScope India</span>
             </div>
             <p className="text-gray-400 text-xs leading-relaxed">
-              AirScope India is an open, high-precision air quality intelligence platform. Real-time
-              continuous CAAQMS streams for Delhi NCR powered by CPCB and DPCC telemetry.
+              Live air quality for cities across India, from the official monitoring stations of CPCB and the state
+              pollution boards.
             </p>
             <p className="text-[11px] text-gray-400 italic">"Know the air around you."</p>
           </div>
@@ -240,14 +240,18 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-400">
           <div>
-            © {new Date().getFullYear()} AirScope India. Continuous CPCB NAQI Tracking for Delhi NCR.
+            © {new Date().getFullYear()} AirScope India. Live AQI for cities across India.
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href="/cities" className="hover:text-white">All Cities and Areas</Link>
             <span>•</span>
+            <Link href="/most-polluted-cities-in-india" className="hover:text-white">India Ranking</Link>
+            <span>•</span>
+            <Link href="/year-in-air-2026" className="hover:text-white">Year in Air 2026</Link>
+            <span>•</span>
             <Link href="/grap" className="hover:text-white">GRAP Stage Today</Link>
             <span>•</span>
-            <Link href="/most-polluted-areas-today" className="hover:text-white">Most Polluted Today</Link>
+            <Link href="/most-polluted-areas-today" className="hover:text-white">Delhi NCR Ranking</Link>
             <span>•</span>
             <Link href="/learn" className="hover:text-white">Knowledge Centre</Link>
             <span>•</span>

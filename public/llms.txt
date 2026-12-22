@@ -1,9 +1,11 @@
 # AirScope India
 
-> Live air quality (AQI) for Delhi NCR: Delhi, Noida, Greater Noida, Gurugram, Faridabad, Ghaziabad. Readings come from official CPCB / DPCC / UPPCB / HSPCB monitoring stations (via data.gov.in and OpenAQ). Offline stations are clearly labelled and may show an atmospheric-model estimate.
+> Live air quality (AQI) for every Indian city with an official monitoring station (about 290 cities). Readings come from CPCB and state pollution board stations (via data.gov.in and OpenAQ). Offline stations are clearly labelled and may show an atmospheric-model estimate.
 
 ## Key pages
-- [Live Delhi NCR AQI map and station table](/)
+- [Live AQI across India](/)
+- [Most polluted cities in India, live ranking](/most-polluted-cities-in-india)
+- [Year in Air 2026: each city's PM2.5 for the year, in cigarettes](/year-in-air-2026)
 - [All cities and areas](/cities)
 - [Delhi AQI by station](/delhi)
 - [Noida AQI](/noida)

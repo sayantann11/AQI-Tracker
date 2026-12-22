@@ -1,6 +1,6 @@
 import { CITY_CENTERS, findPlace, findStation, placeSlug } from './places';
 import { localityPath, stationPath } from './localities';
-import { OTHER_CITIES, OTHER_CITY_BY_KEY, areaSlug, findOtherArea } from './fixtures/other-cities';
+import { ALL_OTHER_CITIES, OTHER_CITIES, OTHER_CITY_BY_KEY, areaSlug, findOtherArea } from './fixtures/other-cities';
 import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from './fixtures/delhi-stations';
 
 export const EMBED_KINDS = ['city', 'station', 'place'] as const;
@@ -32,7 +32,7 @@ export function embedTargetPath(kind: string, id: string): string | null {
 export function embedOptions(): EmbedOption[] {
   const cities: EmbedOption[] = [
     ...Object.entries(CITY_CENTERS).map(([id, c]) => ({ kind: 'city' as const, id, label: c.name })),
-    ...OTHER_CITIES.map((c) => ({ kind: 'city' as const, id: c.key, label: c.name })),
+    ...ALL_OTHER_CITIES.map((c) => ({ kind: 'city' as const, id: c.key, label: c.name })),
   ];
   const stations: EmbedOption[] = DELHI_NCR_STATIONS.filter((s) => stationPath(s)).map((s) => ({
     kind: 'station' as const,

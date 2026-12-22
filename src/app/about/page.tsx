@@ -6,24 +6,23 @@ import { getSiteUrl } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'About AirScope India and our data sources',
   description:
-    'How AirScope India gets Delhi NCR air quality data from CPCB, DPCC, UPPCB and HSPCB stations, how AQI is calculated, and what estimated values mean.',
+    'How AirScope India gets live air quality data for cities across India from official CPCB and state board stations, how AQI is calculated, and what estimated values mean.',
   alternates: { canonical: `${getSiteUrl()}/about` },
 };
 
 export default function AboutPage() {
   return (
-    <LegalPage title="About AirScope India" updated="14 November 2026">
+    <LegalPage title="About AirScope India" updated="22 December 2026">
       <p>
-        AirScope India is a free, independent air quality tracker for Delhi NCR: Delhi, Noida, Greater Noida, Gurugram,
-        Faridabad and Ghaziabad. It shows the latest official readings for PM2.5, PM10 and other pollutants and converts
+        AirScope India is a free, independent air quality tracker for every Indian city that has an official
+        monitoring station, about 290 of them. It shows the latest official readings for PM2.5, PM10 and other pollutants and converts
         them to the Indian National Air Quality Index (NAQI).
       </p>
       <h2>Where the numbers come from</h2>
       <ul>
         <li>
           <strong>Official stations:</strong> continuous ambient air quality monitoring stations run by the Central Pollution
-          Control Board (CPCB), Delhi Pollution Control Committee (DPCC), Uttar Pradesh Pollution Control Board and Haryana
-          State Pollution Control Board, published through the Open Government Data Platform India (data.gov.in) under the
+          Control Board (CPCB) and the state pollution control boards and committees, published through the Open Government Data Platform India (data.gov.in) under the
           Government Open Data License - India.
         </li>
         <li>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import sitemap from '../src/app/sitemap';
-import { siteIndex } from '../src/lib/site-index';
+import { indiaByState, siteIndex } from '../src/lib/site-index';
 import { stationSearchName, stationTitle } from '../src/lib/station-label';
 import { stationSentences } from '../src/lib/aqi/station-insights';
 import { DELHI_NCR_STATIONS } from '../src/lib/fixtures/delhi-stations';
@@ -20,13 +20,14 @@ describe('station names and titles', () => {
 });
 
 describe('site index', () => {
-  const linked = new Set(siteIndex().flatMap((c) => [c.href, ...c.stations.map((x) => x.href), ...c.areas.map((x) => x.href)]));
+  const india = indiaByState().flatMap((g) => g.cities.map((c) => c.href));
+  const linked = new Set([...siteIndex().flatMap((c) => [c.href, ...c.stations.map((x) => x.href), ...c.areas.map((x) => x.href)]), ...india]);
 
   it('links every city, station and area page in the sitemap, so none is an orphan', () => {
-    const cities = siteIndex().map((c) => c.href);
+    const cities = [...siteIndex().map((c) => c.href), ...india];
     const paths = sitemap().map((e) => e.url.replace(BASE, ''));
     const live = paths.filter((p) => cities.some((c) => p === c || p.startsWith(`${c}/`)));
-    expect(live.length).toBeGreaterThan(100);
+    expect(live.length).toBeGreaterThan(400);
     expect(live.filter((p) => !linked.has(p))).toEqual([]);
   });
 

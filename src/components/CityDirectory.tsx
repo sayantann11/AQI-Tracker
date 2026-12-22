@@ -25,13 +25,18 @@ export function CityDirectory() {
             </Link>
           </li>
           <li>
+            <Link href="/most-polluted-cities-in-india" prefetch={false} className={`${chip} bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-300 font-semibold`}>
+              Most polluted cities in India →
+            </Link>
+          </li>
+          <li>
             <Link href="/grap" prefetch={false} className={`${chip} bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/20 text-amber-300 font-semibold`}>
               GRAP stage today →
             </Link>
           </li>
           <li>
             <Link href="/most-polluted-areas-today" prefetch={false} className={`${chip} bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-300 font-semibold`}>
-              Most polluted areas today →
+              Most polluted areas in Delhi NCR →
             </Link>
           </li>
         </ul>
