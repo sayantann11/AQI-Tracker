@@ -44,12 +44,16 @@ export function pickBetterReading(a: StationMeasurement, b: StationMeasurement):
 export function mergeProviderStations(...lists: StationMeasurement[][]): StationMeasurement[] {
   const merged: StationMeasurement[] = [];
   for (const list of lists) {
+    // Only another provider can repeat a station: two stations in one feed are two real monitors, however close.
+    const earlier = merged.length;
     for (const st of list) {
       let idx = merged.findIndex((m) => m.id === st.id);
       if (idx === -1) {
-        idx = merged.findIndex(
-          (m) => calculateDistanceKm(m.latitude, m.longitude, st.latitude, st.longitude) <= DUPLICATE_RADIUS_KM
-        );
+        const near = merged
+          .slice(0, earlier)
+          .map((m, i) => ({ i, d: calculateDistanceKm(m.latitude, m.longitude, st.latitude, st.longitude) }))
+          .sort((a, b) => a.d - b.d)[0];
+        if (near && near.d <= DUPLICATE_RADIUS_KM) idx = near.i;
       }
       if (idx === -1) merged.push(st);
       else {
