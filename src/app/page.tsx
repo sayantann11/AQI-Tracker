@@ -1,4 +1,5 @@
 import { HomeClient } from './HomeClient';
+import { CityDirectory } from '@/components/CityDirectory';
 import { getLatestData } from '@/lib/server/live';
 import { compactResponse } from '@/lib/aqi/compact';
 
@@ -11,5 +12,5 @@ export const maxDuration = 60;
 
 export default async function HomePage() {
   const data = await getLatestData();
-  return <HomeClient initialCompact={data ? compactResponse(data) : null} />;
+  return <HomeClient initialCompact={data ? compactResponse(data) : null} directory={<CityDirectory />} />;
 }

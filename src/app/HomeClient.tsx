@@ -35,7 +35,14 @@ const InteractiveMap = dynamic(
 );
 
 /** The homepage UI. The server passes the current reading in, so the HTML already has real numbers. */
-export function HomeClient({ initialCompact }: { initialCompact: CompactResponse | null }) {
+export function HomeClient({
+  initialCompact,
+  directory,
+}: {
+  initialCompact: CompactResponse | null;
+  /** Server-rendered links to every city and station page */
+  directory?: React.ReactNode;
+}) {
   // The server sends a smaller copy of the live data; the static text it leaves out is put back here.
   const initialData = useMemo(() => expandResponse(initialCompact), [initialCompact]);
   const {
@@ -363,56 +370,7 @@ export function HomeClient({ initialCompact }: { initialCompact: CompactResponse
               </p>
             </div>
 
-            {/* Quick Locality Jump Grid */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono text-gray-400">
-                Explore Hyperlocal Monitoring Stations
-              </h3>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <Link href="/delhi/anand-vihar" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Anand Vihar AQI →
-                </Link>
-                <Link href="/delhi/dwarka" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Dwarka Sector 8 AQI →
-                </Link>
-                <Link href="/delhi/rohini" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Rohini Sector 16 AQI →
-                </Link>
-                <Link href="/delhi/ito" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  ITO Delhi AQI →
-                </Link>
-                <Link href="/delhi/punjabi-bagh" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Punjabi Bagh AQI →
-                </Link>
-                <Link href="/delhi/rk-puram" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  R.K. Puram AQI →
-                </Link>
-                <Link href="/noida" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Noida AQI Live →
-                </Link>
-                <Link href="/noida/noida-sector-62" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Sector 62 Noida AQI →
-                </Link>
-                <Link href="/gurugram" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Gurugram AQI Live →
-                </Link>
-                <Link href="/ghaziabad" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Ghaziabad AQI Live →
-                </Link>
-                <Link href="/faridabad" className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors">
-                  Faridabad AQI Live →
-                </Link>
-                <Link href="/grap" className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-300 font-semibold transition-colors">
-                  GRAP Stage Today →
-                </Link>
-                <Link href="/most-polluted-areas-today" className="px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-300 font-semibold transition-colors">
-                  Most Polluted Areas Today →
-                </Link>
-                <Link href="/delhi" className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 font-semibold transition-colors">
-                  All 18 Delhi CAAQMS Stations →
-                </Link>
-              </div>
-            </div>
+            {directory}
 
             {/* Knowledge Centre Mini Feature */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-white/5">

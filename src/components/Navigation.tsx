@@ -72,11 +72,14 @@ export const Navigation: React.FC<NavigationProps> = ({
             <Link href="/#comparison" className="hover:text-white transition-colors">
               Compare Stations
             </Link>
+            <Link href="/cities" className="hover:text-white transition-colors">
+              All Cities
+            </Link>
             <Link href="/learn" className="hover:text-white text-emerald-400 flex items-center gap-1.5 transition-colors">
               <BookOpen className="w-3.5 h-3.5" />
               <span>Learn AQI</span>
             </Link>
-            <Link href="/#health-guide" className="hover:text-white transition-colors">
+            <Link href="/#health-guide" className="hidden 2xl:inline hover:text-white transition-colors">
               Health Guide
             </Link>
             <Link href="/air-purifier-calculator" className="hover:text-white transition-colors">
@@ -157,6 +160,13 @@ export const Navigation: React.FC<NavigationProps> = ({
               className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-center"
             >
               Compare Stations
+            </Link>
+            <Link
+              href="/cities"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-center"
+            >
+              All Cities
             </Link>
             <Link
               href="/learn"

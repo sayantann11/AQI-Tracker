@@ -7,7 +7,8 @@ import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { placeSlug } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
 import { CITY_ROUTE, localityLabel, localityPath, nearbyLocalities, nearestStations } from '@/lib/localities';
-import { compassDirection, dayLabel, INDIA_PM25_24H_LIMIT, liveSentences, weekSentences } from '@/lib/aqi/area-insights';
+import { compassDirection, liveSentences } from '@/lib/aqi/area-insights';
+import { WeekPattern } from '@/components/WeekPattern';
 import { getNcrAreaLive, type AreaLive } from '@/lib/server/area-live';
 
 export interface EstimateNear {
@@ -100,8 +101,6 @@ export function EstimatePageView({ name, cityName, cityRoute, path, slug, label,
     live?.cityAvg ?? null
   );
   const week = live?.week ?? null;
-  const weekText = week ? weekSentences(name, week) : [];
-  const maxDay = week ? Math.max(...week.days.map((d) => d.pm25), INDIA_PM25_24H_LIMIT) : 1;
 
   const faqs = [
     {
@@ -164,31 +163,7 @@ export function EstimatePageView({ name, cityName, cityRoute, path, slug, label,
           </section>
         )}
 
-        {week && (
-          <section className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-4">
-            <h2 className="text-base font-bold text-white">{u.name} over the last {week.days.length} days</h2>
-            <p className="text-sm text-gray-300 leading-relaxed">{weekText.join(' ')}</p>
-            <ol className="space-y-1.5" aria-label={`Daily average PM2.5 in ${u.name}`}>
-              {week.days.map((d) => (
-                <li key={d.date} className="flex items-center gap-3 text-xs">
-                  <span className="w-20 shrink-0 text-gray-400">{dayLabel(d.date)}</span>
-                  <span className="flex-1 h-2.5 rounded bg-white/5 overflow-hidden">
-                    <span
-                      className={`block h-full rounded ${d.pm25 > INDIA_PM25_24H_LIMIT ? 'bg-orange-400' : 'bg-emerald-400'}`}
-                      style={{ width: `${Math.max(2, Math.round((d.pm25 / maxDay) * 100))}%` }}
-                    />
-                  </span>
-                  <span className="w-20 shrink-0 text-right font-mono text-gray-300">{d.pm25} µg/m³</span>
-                </li>
-              ))}
-            </ol>
-            <p className="text-xs text-gray-500">
-              Daily averages of hourly PM2.5 at {u.name}&apos;s coordinates from the Copernicus CAMS model (via Open-Meteo). Models can
-              read lower than ground stations in heavy smog, so use this for the pattern, not exact values. Orange days are above
-              India&apos;s 24-hour limit of {INDIA_PM25_24H_LIMIT} µg/m³.
-            </p>
-          </section>
-        )}
+        {week && <WeekPattern name={u.name} week={week} />}
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-3">

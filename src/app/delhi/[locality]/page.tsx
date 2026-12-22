@@ -10,6 +10,9 @@ import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { LocalityEstimatePage } from '@/components/LocalityEstimatePage';
 import { findLocality, localityMetadata } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
+import { stationSearchName, stationTitle } from '@/lib/station-label';
+import { StationInsights, NearbyPlaces } from '@/components/StationInsights';
+import { getStationInsights } from '@/lib/server/station-live';
 
 /** Rendered per request from the current 10-minute feed window, never an old saved page. */
 export const dynamic = 'force-dynamic';
@@ -242,7 +245,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
 
   const url = `${siteUrl}/delhi/${locKey}`;
 
-  const shortTitle = `${station.name} AQI Today – Live PM2.5 & Air Quality, Delhi`;
+  const shortTitle = stationTitle(station);
   return {
     title: shortTitle,
     description: editorial.description,
@@ -265,7 +268,7 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
 }
 
 
-export default function LocalityPage({ params }: LocalityPageProps) {
+export default async function LocalityPage({ params }: LocalityPageProps) {
   const locKey = params.locality.toLowerCase();
   const editorial = LOCALITY_EDITORIAL[locKey];
   const station = DELHI_NCR_STATIONS.find((s) => s.slug === locKey && s.city === 'Delhi');
@@ -276,22 +279,24 @@ export default function LocalityPage({ params }: LocalityPageProps) {
     notFound();
   }
 
-  const otherDelhi = DELHI_NCR_STATIONS.filter(
-    (s) => s.city === 'Delhi' && s.slug !== locKey && LOCALITY_EDITORIAL[s.slug]
-  ).slice(0, 8);
+  const name = stationSearchName(station);
+  const insights = await getStationInsights(station);
+  const liveAnswer = insights.now
+    ? `When this page was loaded, ${name} read AQI ${insights.now.aqi} (${insights.now.category}). `
+    : '';
 
   const faqs = [
     {
-      q: `What is ${station.name} AQI today?`,
-      a: `${station.name} AQI today is tracked continuously by the ${station.agency} CAAQMS station located in ${station.city}, Delhi. Real-time PM2.5, PM10, and National AQI (NAQI) readings are updated hourly on AirScope India.`,
+      q: `What is ${name} AQI today?`,
+      a: `${liveAnswer}${name} AQI today is tracked continuously by the ${station.agency} CAAQMS station in Delhi. Real-time PM2.5, PM10, and National AQI (NAQI) readings are updated hourly on AirScope India.`,
     },
     {
-      q: `Why is air pollution high in ${station.name}?`,
-      a: `Air quality in ${station.name} is primarily influenced by: ${editorial.localSources}`,
+      q: `Why is air pollution high in ${name}?`,
+      a: `Air quality in ${name} is primarily influenced by: ${editorial.localSources}`,
     },
     {
-      q: `How can residents in ${station.name} protect their health?`,
-      a: `When ambient AQI in ${station.name} exceeds 200 (Poor band), sensitive residents should limit outdoor exertion, wear certified N95 respirators during commutes, keep windows closed, and use HEPA air purifiers indoors. Check live AQI before outdoor exercise.`,
+      q: `How can residents in ${name} protect their health?`,
+      a: `When ambient AQI in ${name} exceeds 200 (Poor band), sensitive residents should limit outdoor exertion, wear certified N95 respirators during commutes, keep windows closed, and use HEPA air purifiers indoors. Check live AQI before outdoor exercise.`,
     },
   ];
 
@@ -301,9 +306,16 @@ export default function LocalityPage({ params }: LocalityPageProps) {
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Delhi AQI', item: `${siteUrl}/delhi` },
-      { '@type': 'ListItem', position: 3, name: `${station.name} AQI`, item: `${siteUrl}/delhi/${locKey}` },
+      { '@type': 'ListItem', position: 3, name: `${name} AQI`, item: `${siteUrl}/delhi/${locKey}` },
     ],
   };
+
+  if (locKey === 'dwarka') {
+    faqs.splice(1, 0, {
+      q: 'Does this reading cover other Dwarka sectors?',
+      a: 'The official station is on the NIMR campus in Sector 8. It is the closest guide for the rest of Dwarka, including Sectors 6, 11, 12, 14, 18 and 23, but streets with heavy traffic or construction can be worse than the station shows.',
+    });
+  }
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -342,15 +354,17 @@ export default function LocalityPage({ params }: LocalityPageProps) {
             Delhi
           </Link>
           <span>/</span>
-          <span className="text-white font-medium">{station.name}</span>
+          <span className="text-white font-medium">{name}</span>
         </nav>
 
         <LiveAQISection
           target={{ kind: 'station', id: station.id }}
           pagePath={`/delhi/${locKey}`}
-          title={`${station.name} AQI right now`}
+          title={`${name} AQI right now`}
           fallback={{ stationId: station.id }}
         />
+
+        <StationInsights station={station} insights={insights} />
 
         {/* Hero Header */}
         <div className="space-y-4">
@@ -359,7 +373,7 @@ export default function LocalityPage({ params }: LocalityPageProps) {
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
-            {station.name} Air Quality Index (AQI) Live
+            {name} AQI Today: Live Air Quality Index
           </h1>
 
           <p className="text-sm sm:text-base text-gray-300 max-w-3xl leading-relaxed">
@@ -412,11 +426,11 @@ export default function LocalityPage({ params }: LocalityPageProps) {
           <div className="p-6 rounded-2xl bg-[#0e141f] border border-white/10 space-y-3">
             <h2 className="font-bold text-base text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Health Guidance for {station.name}</span>
+              <span>Health Guidance for {name}</span>
             </h2>
             <p className="text-xs text-gray-300 leading-relaxed">
               When ambient particulate levels spike into Poor or Severe bands (NAQI &gt; 200), sensitive
-              residents in {station.name} should limit outdoor exertion, wear N95 masks when commuting, and seal
+              residents in {name} should limit outdoor exertion, wear N95 masks when commuting, and seal
               indoor living spaces with HEPA filtration.
             </p>
           </div>
@@ -426,7 +440,7 @@ export default function LocalityPage({ params }: LocalityPageProps) {
         <section className="space-y-4 pt-4 border-t border-white/10">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <HelpCircle className="w-4 h-4 text-emerald-400" />
-            <span>Frequently Asked Questions about {station.name} AQI</span>
+            <span>Frequently Asked Questions about {name} AQI</span>
           </h2>
           <div className="space-y-4">
             {faqs.map((faq, i) => (
@@ -454,27 +468,7 @@ export default function LocalityPage({ params }: LocalityPageProps) {
           </div>
         </div>
 
-        {/* Cross Locality Links */}
-        <div className="pt-4 border-t border-white/10 space-y-3">
-          <h3 className="text-sm font-bold text-white">Compare Nearby Localities in Delhi</h3>
-          <div className="flex flex-wrap gap-2 text-xs">
-            {otherDelhi.map((s) => (
-              <Link
-                key={s.id}
-                href={`/delhi/${s.slug}`}
-                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors"
-              >
-                {s.name} AQI →
-              </Link>
-            ))}
-            <Link
-              href="/delhi"
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 font-medium transition-colors"
-            >
-              All Delhi Stations →
-            </Link>
-          </div>
-        </div>
+        <NearbyPlaces station={station} />
       </main>
 
       <Footer />
