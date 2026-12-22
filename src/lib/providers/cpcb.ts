@@ -9,7 +9,7 @@ import { DELHI_NCR_STATIONS, StationMetadata } from '../fixtures/delhi-stations'
 import { aggregateSubIndices, concentrationFromSubIndex } from '../aqi/calculator';
 import { getAQICategory } from '../aqi/category';
 import { CPCBRecordFixture } from '../fixtures/cpcb-sample';
-import { matchStationByCoordinates } from '../utils/geo';
+import { calculateDistanceKm } from '../utils/geo';
 import { feedWindow } from '../aqi/feed-window';
 
 export const CPCB_ATTRIBUTION: ProviderAttribution = {
@@ -166,18 +166,67 @@ export function filterCityRecords(records: CPCBRecordFixture[], cityNames: strin
   });
 }
 
+const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** "Bandra Kurla Complex, Mumbai - MPCB" -> "Bandra Kurla Complex" */
-export function cleanStationName(raw: string): string {
-  return raw.replace(/,\s*[A-Za-z .]+\s*[-–]\s*[A-Za-z0-9_]+\s*$/, '').trim() || raw.trim();
+export function cleanStationName(raw: string, city?: string): string {
+  const text = raw.trim();
+  if (city) {
+    const at = text.search(new RegExp(`\\s*,\\s*(?:new\\s+)?${escapeRe(city.trim())}(?![a-z])`, 'i'));
+    if (at > 0) return text.slice(0, at).replace(/_/g, ', ').trim();
+  }
+  return text.replace(/,\s*[A-Za-z .]+\s*[-–]\s*[A-Za-z0-9_ ]+\s*$/, '').replace(/_/g, ', ').trim() || text;
 }
 
-function matchStationByCoordinatesStrict(lat: number, lng: number): StationMetadata | null {
-  const m = matchStationByCoordinates(lat, lng); // 3 km window
-  if (!m) return null;
-  // Tighten to 1.2 km so neighbouring Noida/Delhi sectors are never merged
-  const dLat = (m.latitude - lat) * 111;
-  const dLng = (m.longitude - lng) * 111 * Math.cos((lat * Math.PI) / 180);
-  return Math.sqrt(dLat * dLat + dLng * dLng) <= 1.2 ? m : null;
+const cityKey = (city: string) => city.trim().toLowerCase().replace(/^new delhi$/, 'delhi').replace(/^gurgaon$/, 'gurugram');
+
+/** Letters and digits only, with sector/phase numbers written one way, so "Okhla Phase II" equals "Okhla Phase-2". */
+function nameKey(name: string, city: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\bphase[- ]*(ii|2)\b/g, 'phase2')
+    .replace(new RegExp(`,\\s*(?:new\\s+)?${escapeRe(city.toLowerCase())}.*$`), '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+interface FeedStation {
+  stationName: string;
+  city: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+/**
+ * Pairs feed stations with our registry, one to one. The full name in the same city decides; a loose or
+ * nearest match used to hand one station's reading to another ("NSIT Dwarka" to Dwarka Sector 8, "Vasundhara
+ * Enclave" in Delhi to Vasundhara in Ghaziabad, and Teri Gram and Gwal Pahari to each other). Only a renamed
+ * station standing within 300 m of a registry entry nobody claimed by name is matched by position.
+ */
+export function assignRegistry(feed: Map<string, FeedStation>): Map<string, StationMetadata> {
+  const out = new Map<string, StationMetadata>();
+  const taken = new Set<string>();
+  const claim = (meta: StationMetadata, names: string[]) => {
+    const keys = new Set(names.map((n) => nameKey(n, meta.city)));
+    for (const [key, f] of feed) {
+      if (taken.has(meta.id) || out.has(key) || cityKey(f.city) !== cityKey(meta.city)) continue;
+      if (!keys.has(nameKey(cleanStationName(f.stationName, f.city), f.city))) continue;
+      out.set(key, meta);
+      taken.add(meta.id);
+    }
+  };
+  // Full names first, so "Burari Crossing" is settled before its short slug "burari" could claim "Burari"
+  for (const meta of DELHI_NCR_STATIONS) claim(meta, [meta.name, ...(meta.aliases ?? [])]);
+  for (const meta of DELHI_NCR_STATIONS) claim(meta, [meta.slug]);
+  for (const [key, f] of feed) {
+    if (out.has(key) || !f.latitude || !f.longitude) continue;
+    const near = DELHI_NCR_STATIONS.filter((m) => !taken.has(m.id) && cityKey(m.city) === cityKey(f.city))
+      .map((m) => ({ m, d: calculateDistanceKm(f.latitude!, f.longitude!, m.latitude, m.longitude) }))
+      .sort((x, y) => x.d - y.d)[0];
+    if (!near || near.d > 0.3) continue;
+    out.set(key, near.m);
+    taken.add(near.m.id);
+  }
+  return out;
 }
 
 export class CPCBProvider implements AQIDataProvider {
@@ -327,14 +376,11 @@ export class CPCBProvider implements AQIDataProvider {
 
     const now = new Date();
     const results: StationMeasurement[] = [];
+    const registry = matchRegistry ? assignRegistry(stationsMap) : new Map<string, StationMetadata>();
+    const usedIds = new Set<string>([...registry.values()].map((m) => m.id));
 
-    for (const [, stationData] of stationsMap) {
-      // Coordinates are the most reliable identity; fall back to name matching only if they miss.
-      const metadata = !matchRegistry
-        ? null
-        : (stationData.latitude && stationData.longitude
-            ? matchStationByCoordinatesStrict(stationData.latitude, stationData.longitude)
-            : null) || matchStationMetadata(stationData.stationName, stationData.city);
+    for (const [stationKey, stationData] of stationsMap) {
+      const metadata = registry.get(stationKey) ?? null;
       const lat = stationData.latitude || metadata?.latitude || 28.6139;
       const lng = stationData.longitude || metadata?.longitude || 77.2090;
       const cleanCity = metadata?.city || stationData.city || 'Delhi';
@@ -402,12 +448,16 @@ export class CPCBProvider implements AQIDataProvider {
         const slugCity = cleanCity.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         id = `station-${slugCity}-${cleanName}`;
       }
-      if (!displayName && !matchRegistry) displayName = cleanStationName(stationData.stationName);
-      if (!displayName) {
-        displayName = stationData.stationName
-          .replace(/,\s*(delhi|noida|greater noida|gurugram|faridabad|ghaziabad|kolkata|mumbai|bengaluru)?\s*[-–]\s*[a-z0-9_]+/gi, '')
-          .trim();
+      const agency =
+        metadata?.agency || stationData.stationName.match(/[-–]\s*([A-Za-z][A-Za-z .]*?)\s*$/)?.[1] || 'CPCB';
+      if (!metadata) {
+        // Two agencies can run stations with the same name (Pusa has an IMD and a DPCC one)
+        const base = id;
+        if (usedIds.has(id)) id = `${base}-${agency.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        for (let n = 2; usedIds.has(id); n++) id = `${base}-${n}`;
+        usedIds.add(id);
       }
+      if (!displayName) displayName = cleanStationName(stationData.stationName, stationData.city);
 
       results.push({
         id,
@@ -427,7 +477,7 @@ export class CPCBProvider implements AQIDataProvider {
         freshnessStatus,
         stationStatus,
         source: 'CPCB via data.gov.in',
-        agency: metadata?.agency || (stationData.stationName.match(/[-–]\s*([A-Za-z]+)\s*$/)?.[1] || 'CPCB'),
+        agency,
         address: metadata?.address || `${displayName}, ${cleanCity}, ${cleanState}`,
         dataQualityStatus: qualityStatus,
       });
