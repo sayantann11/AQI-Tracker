@@ -1,0 +1,31 @@
+# Tells Bing, Yandex and other IndexNow search engines which pages exist (Google does not take part).
+# The key is public by design: it only proves that the sender controls the site, which serves it as a file.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'public/**', '.github/workflows/indexnow.yml']
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: https://airscope.online
+      KEY: 2ca0148dc02fa33d7daa0cb6ca64677c
+    steps:
+      - name: Wait for the production deploy
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: Submit every sitemap URL
+        run: |
+          curl -fsS --retry 5 --retry-delay 30 --retry-all-errors "$SITE/$KEY.txt" | grep -qx "$KEY"
+          curl -fsS --retry 3 "$SITE/sitemap.xml" | grep -oP '(?<=<loc>)[^<]+' > urls.txt
+          echo "$(wc -l < urls.txt) URLs"
+          test -s urls.txt
+          jq -Rn --arg key "$KEY" --arg site "$SITE" \
+            '{host: ($site | ltrimstr("https://")), key: $key, keyLocation: "\($site)/\($key).txt", urlList: [inputs]}' urls.txt > body.json
+          curl -sS --fail-with-body -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' --data @body.json -w '\nHTTP %{http_code}\n'
