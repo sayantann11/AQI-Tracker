@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { placeOf, rankSentences, rankStates, type IndiaCityRow } from '../src/lib/aqi/india-ranking';
+import { placeOf, rankCities, rankSentences, rankStates, type IndiaCityRow } from '../src/lib/aqi/india-ranking';
+import type { StationMeasurement } from '../src/types/aqi';
 import { ALL_OTHER_CITIES, feedCityKey } from '../src/lib/fixtures/other-cities';
 
 const row = (key: string, aqi: number, state = 'S'): IndiaCityRow => ({
@@ -12,6 +13,15 @@ describe('India ranking', () => {
   it('gives cities on the same AQI the same place', () => {
     expect([placeOf(rows, 'delhi'), placeOf(rows, 'b'), placeOf(rows, 'c'), placeOf(rows, 'd')]).toEqual([1, 2, 2, 4]);
     expect(placeOf(rows, 'nowhere')).toBeNull();
+  });
+
+  it('leaves out a city whose stations report no PM2.5', () => {
+    const now = new Date().toISOString();
+    const station = (city: string, pm25: number | null) =>
+      ({ id: city, name: city, city, aqi: 80, pm25, freshnessStatus: 'fresh', lastUpdated: now, isEstimate: false,
+        pollutants: { pm25: { value: pm25, isAvailable: pm25 !== null } } }) as unknown as StationMeasurement;
+    const found = rankCities([station('a', 40), station('b', null)], (s) => ({ key: s.city, name: s.city, state: 'S', latitude: 0, longitude: 0 }));
+    expect(found.map((r) => r.key)).toEqual(['a']);
   });
 
   it('writes nothing when too few cities report', () => {

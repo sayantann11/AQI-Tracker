@@ -1,16 +1,11 @@
 import { ImageResponse } from 'next/og';
+import { cardFonts } from '@/lib/server/card-fonts';
 import { SITE_URL } from '@/lib/site';
 import { defaultRival, longDate, monthName, overPercent, pmColor, versusLine, worstMonth, yearFor, YEAR_CITIES, YEAR_META } from '@/lib/year-in-air';
 
 export const runtime = 'edge';
 
 const HOST = SITE_URL.replace(/^https?:\/\//, '');
-
-/** The built-in font has no bold weight, and these cards live on their big numbers. */
-const fonts = Promise.all([
-  fetch(new URL('../../../assets/fonts/inter-latin-400-normal.woff', import.meta.url)).then((r) => r.arrayBuffer()),
-  fetch(new URL('../../../assets/fonts/inter-latin-800-normal.woff', import.meta.url)).then((r) => r.arrayBuffer()),
-]);
 
 /** One month drawn as a cigarette: the more PM2.5, the longer it is. */
 function Cigarette({ pm25, max, height, width, label, size }: { pm25: number; max: number; height: number; width: number; label: string; size: number }) {
@@ -35,15 +30,7 @@ export async function GET(request: Request) {
   const og = p.get('format') !== 'story';
   const width = og ? 1200 : 1080;
   const height = og ? 630 : 1920;
-  const [regular, bold] = await fonts;
-  const size = {
-    width,
-    height,
-    fonts: [
-      { name: 'Inter', data: regular, weight: 400 as const },
-      { name: 'Inter', data: bold, weight: 800 as const },
-    ],
-  };
+  const size = { width, height, fonts: await cardFonts() };
   const headers = { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' };
   const base = {
     width: '100%', height: '100%', display: 'flex', flexDirection: 'column' as const, justifyContent: 'space-between' as const,

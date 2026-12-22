@@ -62,15 +62,9 @@ export const Navigation: React.FC<NavigationProps> = ({
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-gray-300">
-            <Link href="/#live-aqi" className="hover:text-white transition-colors">
-              Live AQI
-            </Link>
-            <Link href="/#interactive-map" className="hover:text-white transition-colors">
+          <nav className="hidden lg:flex items-center gap-5 text-xs whitespace-nowrap font-medium text-gray-300">
+            <Link href="/#interactive-map" className="hidden xl:inline hover:text-white transition-colors">
               NCR Map
-            </Link>
-            <Link href="/#comparison" className="hidden 2xl:inline hover:text-white transition-colors">
-              Compare Stations
             </Link>
             <Link href="/cities" className="hover:text-white transition-colors">
               All Cities
@@ -85,10 +79,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               <BookOpen className="w-3.5 h-3.5" />
               <span>Learn AQI</span>
             </Link>
-            <Link href="/#health-guide" className="hidden 2xl:inline hover:text-white transition-colors">
-              Health Guide
-            </Link>
-            <Link href="/air-purifier-calculator" className="hidden 2xl:inline hover:text-white transition-colors">
+            <Link href="/air-purifier-calculator" className="hidden xl:inline hover:text-white transition-colors">
               Purifier Calculator
             </Link>
           </nav>
