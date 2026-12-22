@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getIndiaRanking } from '@/lib/server/cities';
+import { cardFonts } from '@/lib/server/card-fonts';
 import { SITE_URL } from '@/lib/site';
 
 export const runtime = 'edge';
@@ -20,7 +21,7 @@ export async function GET() {
       <div
         style={{
           width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 56,
-          background: 'linear-gradient(135deg, #0b1118 0%, #111a26 60%, #0b1118 100%)', color: 'white', fontFamily: 'sans-serif',
+          background: 'linear-gradient(135deg, #0b1118 0%, #111a26 60%, #0b1118 100%)', color: 'white', fontFamily: 'Inter',
         }}
       >
         <div style={{ display: 'flex', fontSize: 50, fontWeight: 800 }}>
@@ -31,8 +32,8 @@ export async function GET() {
             {top.map((r, i) => (
               <div key={r.key} style={{ display: 'flex', alignItems: 'center', fontSize: 42 }}>
                 <div style={{ display: 'flex', width: 60, color: '#9ca3af' }}>{i + 1}</div>
-                <div style={{ display: 'flex', flex: 1, fontWeight: 700 }}>{r.name}</div>
-                <div style={{ display: 'flex', fontWeight: 900, color: r.color }}>{r.aqi}</div>
+                <div style={{ display: 'flex', flex: 1, fontWeight: 800 }}>{r.name}</div>
+                <div style={{ display: 'flex', fontWeight: 800, color: r.color }}>{r.aqi}</div>
               </div>
             ))}
           </div>
@@ -41,10 +42,10 @@ export async function GET() {
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#9ca3af' }}>
           <div style={{ display: 'flex' }}>AQI from official CPCB stations{rows.length ? `, ${rows.length} cities` : ''}</div>
-          <div style={{ display: 'flex', color: '#34d399', fontWeight: 700 }}>{SITE_URL.replace(/^https?:\/\//, '')}</div>
+          <div style={{ display: 'flex', color: '#34d399', fontWeight: 800 }}>{SITE_URL.replace(/^https?:\/\//, '')}</div>
         </div>
       </div>
     ),
-    { width: 1200, height: 630, headers: { 'Cache-Control': `public, s-maxage=${top.length ? 600 : 60}` } }
+    { width: 1200, height: 630, fonts: await cardFonts(), headers: { 'Cache-Control': `public, s-maxage=${top.length ? 600 : 60}` } }
   );
 }

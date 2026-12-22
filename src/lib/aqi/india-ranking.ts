@@ -28,7 +28,8 @@ export interface CityIdentity {
 
 /**
  * Indian cities by AQI, most polluted first. A city's AQI is the average of its reporting stations, the way
- * CPCB's daily bulletin works it out. Cities with no reading from the last 3 hours are left out.
+ * CPCB's daily bulletin works it out. Cities with no reading from the last 3 hours are left out, and so are
+ * cities with no PM2.5 reading: PM2.5 sets most winter AQIs, so without it a city looks cleaner than it is.
  */
 export function rankCities(stations: StationMeasurement[], identify: (s: StationMeasurement) => CityIdentity | undefined): IndiaCityRow[] {
   const groups = new Map<string, { city: CityIdentity; stations: StationMeasurement[] }>();
@@ -42,7 +43,7 @@ export function rankCities(stations: StationMeasurement[], identify: (s: Station
   const rows: IndiaCityRow[] = [];
   for (const { city, stations: list } of groups.values()) {
     const sum = summarizeStations(list);
-    if (sum.avgAqi === null || !sum.lastUpdated) continue;
+    if (sum.avgAqi === null || sum.avgPm25 === null || !sum.lastUpdated) continue;
     const cat = getAQICategory(sum.avgAqi);
     rows.push({
       key: city.key,

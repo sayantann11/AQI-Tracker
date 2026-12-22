@@ -95,7 +95,7 @@ export default async function MostPollutedCitiesPage() {
         },
         {
           q: 'Why is my city missing?',
-          a: 'Only cities with an official monitoring station that has reported recently can be ranked. Most Indian towns have no such station.',
+          a: 'Only cities with an official station that has reported PM2.5 in the last few hours are ranked. Most Indian towns have no such station.',
         },
       ]
     : [];
