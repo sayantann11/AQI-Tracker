@@ -1,26 +1,53 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import type { StationMeasurement } from '@/types/aqi';
+import type { PollutantId, StationMeasurement } from '@/types/aqi';
 import { CPCBProvider } from '../providers/cpcb';
-import { OTHER_CITIES, FEED_NAME_TO_KEY, type OtherCity } from '../fixtures/other-cities';
+import { FEED_NAME_TO_KEY, type OtherCity } from '../fixtures/other-cities';
+import { getAQICategory } from '../aqi/category';
+import { POLLUTANT_META } from '../aqi/compact';
 import { summarizeStations, type BoardSummary } from '../aqi/board';
 import { feedWindow } from '../aqi/feed-window';
 
-const ALL_FEED_NAMES = OTHER_CITIES.flatMap((c) => c.feedNames);
+/** Cached without the fixed text and the pollutants a station lacks: Next refuses cache entries over 2 MB. */
+type SlimStation = Omit<StationMeasurement, 'category' | 'pollutants'> & { pollutants: Partial<StationMeasurement['pollutants']> };
+
+const slim = ({ category: _category, pollutants, ...rest }: StationMeasurement): SlimStation => ({
+  ...rest,
+  pollutants: Object.fromEntries(Object.entries(pollutants).filter(([, p]) => p.isAvailable)),
+});
+
+const expand = (s: SlimStation): StationMeasurement => ({
+  ...s,
+  category: getAQICategory(s.aqi),
+  pollutants: Object.fromEntries(
+    (Object.keys(POLLUTANT_META) as PollutantId[]).map((id) => [
+      id,
+      s.pollutants[id] ?? { id, ...POLLUTANT_META[id], value: null, subIndex: null, isAvailable: false, pollutantStatus: 'not_monitored' },
+    ])
+  ) as StationMeasurement['pollutants'],
+});
+
+/** Thrown so a feed read that lost some pages is used once but never cached as "all of India". */
+class PartialFeedError extends Error {
+  constructor(readonly stations: StationMeasurement[]) {
+    super('PARTIAL_FEED');
+  }
+}
 
 /**
- * Live stations for every non-NCR city we cover, from the same CPCB feed, cached once per
- * 10-minute feed window (see feedWindow). Throws when empty so an empty result is never cached.
+ * Every CPCB station in India under the feed's own city names, cached once per 10-minute feed
+ * window (see feedWindow). Throws when empty so an empty result is never cached.
  */
 const getBoardCached = unstable_cache(
-  async (_window: string): Promise<StationMeasurement[]> => {
+  async (_window: string): Promise<SlimStation[]> => {
     const provider = new CPCBProvider();
     if (!provider.isConfigured()) throw new Error('NO_API_KEY');
-    const stations = await provider.fetchCityStations(ALL_FEED_NAMES);
+    const { stations, complete } = await provider.fetchAllIndiaStations();
     if (stations.length === 0) throw new Error('NO_CITY_DATA');
-    return stations;
+    if (!complete) throw new PartialFeedError(stations);
+    return stations.map(slim);
   },
-  ['city-board-v2'],
+  ['india-board-v1'],
   { revalidate: 1800 }
 );
 
@@ -29,10 +56,10 @@ let lastGoodBoard: StationMeasurement[] | null = null;
 
 async function allStations(): Promise<StationMeasurement[] | null> {
   try {
-    lastGoodBoard = await getBoardCached(feedWindow());
+    lastGoodBoard = (await getBoardCached(feedWindow())).map(expand);
     return lastGoodBoard;
-  } catch {
-    return lastGoodBoard;
+  } catch (e) {
+    return lastGoodBoard ?? (e instanceof PartialFeedError ? e.stations : null);
   }
 }
 
@@ -56,7 +83,7 @@ export async function getCityBoard(city: OtherCity): Promise<CityBoard | null> {
   return { city, stations, summary: summarizeStations(stations) };
 }
 
-/** All non-NCR stations (used for area estimates and station lookups). */
+/** Every station in India (used for location lookups, area estimates and rankings). */
 export async function getOtherStations(): Promise<StationMeasurement[]> {
   return (await allStations()) ?? [];
 }

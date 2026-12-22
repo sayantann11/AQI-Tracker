@@ -43,17 +43,11 @@ export function normalizePollutantId(raw: string): PollutantId | null {
  * Parses "DD-MM-YYYY HH:MM:SS" string into standard Date.
  */
 export function parseCPCBDate(dateStr: string): Date {
-  try {
-    const [datePart, timePart] = dateStr.trim().split(' ');
-    if (!datePart) return new Date();
-
-    const [day, month, year] = datePart.split('-').map(Number);
-    const [hours, minutes, seconds] = (timePart || '00:00:00').split(':').map(Number);
-
-    return new Date(Date.UTC(year, month - 1, day, hours - 5, minutes - 30, seconds || 0)); // IST is UTC+5:30
-  } catch {
-    return new Date();
-  }
+  const m = String(dateStr ?? '').trim().match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  // An unreadable time must never pass as "now", or an old reading would look live.
+  if (!m) return new Date(0);
+  const [, day, month, year, h = '0', min = '0', sec = '0'] = m;
+  return new Date(Date.UTC(+year, +month - 1, +day, +h - 5, +min - 30, +sec)); // IST is UTC+5:30
 }
 
 /**
@@ -65,7 +59,7 @@ export function parseCPCBDate(dateStr: string): Date {
  */
 export function getFreshnessStatus(date: Date, now: Date = new Date()): DataFreshness {
   const diffHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
-  if (isNaN(diffHours) || diffHours < 0) return 'unavailable';
+  if (isNaN(diffHours) || diffHours < -1) return 'unavailable'; // a clock up to an hour ahead is normal, more is an error
   if (diffHours <= 1.5) return 'fresh'; // hourly feeds are normally ~1h old when published
   if (diffHours <= 3) return 'delayed';
   return 'stale';
@@ -152,6 +146,15 @@ export function filterNCRRecords(records: CPCBRecordFixture[]): CPCBRecordFixtur
   });
 }
 
+const inIndia = (la: number, lo: number) => la >= 6 && la <= 37.5 && lo >= 67 && lo <= 98;
+
+/** Rows with a station, a city and coordinates inside India. */
+export function filterLocatedRecords(records: CPCBRecordFixture[]): CPCBRecordFixture[] {
+  return records.filter(
+    (r) => r.station && (r.city || '').trim() && inIndia(parseFloat(String(r.latitude)), parseFloat(String(r.longitude)))
+  );
+}
+
 /** Rows for the given cities (feed city name, case-insensitive). Rows without usable coordinates are dropped so a station is never placed in the wrong city. */
 export function filterCityRecords(records: CPCBRecordFixture[], cityNames: string[]): CPCBRecordFixture[] {
   const wanted = new Set(cityNames.map((c) => c.trim().toLowerCase()));
@@ -197,6 +200,10 @@ export class CPCBProvider implements AQIDataProvider {
    * Next's data cache serves later callers (other cities, the NCR board) without another upstream request.
    */
   private async fetchAllRecords(): Promise<CPCBRecordFixture[]> {
+    return (await this.fetchRecordPages()).records;
+  }
+
+  private async fetchRecordPages(): Promise<{ records: CPCBRecordFixture[]; complete: boolean }> {
     if (!this.isConfigured()) {
       throw new Error(
         'CPCBProvider: DATA_GOV_IN_API_KEY is not configured. Register at data.gov.in to obtain a free API key.'
@@ -234,7 +241,7 @@ export class CPCBProvider implements AQIDataProvider {
         await new Promise((r) => setTimeout(r, 1500));
       }
       if (!response || !response.ok) {
-        if (records.length > 0) break; // keep what we have
+        if (records.length > 0) return { records, complete: false }; // keep what we have
         console.error('[cpcb] fetch failed after retries:', lastErr);
         throw new Error(`CPCB API error: ${(lastErr as Error)?.message || 'fetch failed'}`);
       }
@@ -244,11 +251,17 @@ export class CPCBProvider implements AQIDataProvider {
       const total = Number(data.total ?? data.count ?? 0);
       if (page.length < PAGE || (total && records.length >= total)) break;
     }
-    return records;
+    return { records, complete: true };
   }
 
   async fetchStations(): Promise<StationMeasurement[]> {
     return this.normalizeRecords(filterNCRRecords(await this.fetchAllRecords()));
+  }
+
+  /** Every station in India, under the feed's own city names. `complete` is false when a page of the feed failed. */
+  async fetchAllIndiaStations(): Promise<{ stations: StationMeasurement[]; complete: boolean }> {
+    const { records, complete } = await this.fetchRecordPages();
+    return { stations: this.normalizeRecords(filterLocatedRecords(records), { matchRegistry: false }), complete };
   }
 
   /** Stations of other cities, picked by the feed's own city name. Never matched to the NCR registry. */

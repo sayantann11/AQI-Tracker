@@ -130,7 +130,7 @@ export default async function MostPollutedAreasPage() {
     },
     {
       q: 'How is the cigarette number worked out?',
-      a: 'We use the Berkeley Earth rule of thumb: breathing 22 µg/m³ of PM2.5 for a full day is roughly as harmful as smoking one cigarette. Station readings are hourly, so read it as the effect if the air stayed like this all day.',
+      a: 'We use the Berkeley Earth rule of thumb: breathing 22 µg/m³ of PM2.5 for a full day is roughly as harmful as smoking one cigarette. CPCB readings are averages of roughly the last 24 hours, refreshed every hour, so the number is close to what a full day outdoors in that air would mean.',
     },
   ];
 
