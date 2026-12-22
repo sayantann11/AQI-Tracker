@@ -8,6 +8,7 @@ import { POLLUTANT_META } from '../aqi/compact';
 import { summarizeStations, type BoardSummary } from '../aqi/board';
 import { rankCities, type CityIdentity, type IndiaCityRow } from '../aqi/india-ranking';
 import { CITY_CENTERS } from '../places';
+import { lastGoodCopy, rejudge } from './last-good';
 import { feedWindow } from '../aqi/feed-window';
 
 /** Cached without the fixed text and the pollutants a station lacks: Next refuses cache entries over 2 MB. */
@@ -53,15 +54,17 @@ const getBoardCached = unstable_cache(
   { revalidate: 1800 }
 );
 
-/** Last good board in this server instance; readings keep their real timestamps. */
-let lastGoodBoard: StationMeasurement[] | null = null;
+const lastGoodBoard = lastGoodCopy(getBoardCached, 'india-board-last-good-v1');
 
 async function allStations(): Promise<StationMeasurement[] | null> {
   try {
-    lastGoodBoard = (await getBoardCached(feedWindow())).map(expand);
-    return lastGoodBoard;
+    const board = await getBoardCached(feedWindow());
+    await lastGoodBoard.save();
+    return board.map(expand);
   } catch (e) {
-    return lastGoodBoard ?? (e instanceof PartialFeedError ? e.stations : null);
+    const saved = await lastGoodBoard.read();
+    if (saved) return saved.map(expand).map((s) => rejudge(s));
+    return e instanceof PartialFeedError ? e.stations : null;
   }
 }
 
