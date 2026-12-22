@@ -4,6 +4,8 @@
  * never show a station that is not actually reporting. Area coordinates are approximate centres.
  */
 
+import { INDIA_CITY_ROWS } from './india-cities';
+
 export interface OtherArea {
   name: string;
   latitude: number;
@@ -25,8 +27,9 @@ export interface OtherCity {
   title: string;
   description: string;
   overview: string;
-  airPollutionProfile: string;
-  healthContext: string;
+  /** Only on hand-written pages; the rest say what the live data shows and nothing more. */
+  airPollutionProfile?: string;
+  healthContext?: string;
   faqs: Array<{ q: string; a: string }>;
   areas: OtherArea[];
 }
@@ -241,12 +244,41 @@ export const OTHER_CITIES: OtherCity[] = [
   },
 ];
 
-export const OTHER_CITY_BY_KEY: Record<string, OtherCity> = Object.fromEntries(OTHER_CITIES.map((c) => [c.key, c]));
+/** Every other city the CPCB feed covers. Text is short on purpose: the page is built from live readings. */
+export const INDIA_CITIES: OtherCity[] = INDIA_CITY_ROWS.map(([key, name, state, latitude, longitude]) => {
+  // "Aurangabad" is a city in Maharashtra and another in Bihar
+  const label = key.endsWith('-bihar') ? `${name} (Bihar)` : name;
+  const where = state === name ? 'India' : state;
+  return {
+    key,
+    name: label,
+    state,
+    feedNames: [name.toLowerCase()],
+    latitude,
+    longitude,
+    title: `${label} AQI Today – Live Air Quality Index & PM2.5`,
+    description: `Live ${name} AQI today from official CPCB stations in ${name}, ${where}. PM2.5, main pollutant, the last 7 days, and how ${name} ranks among Indian cities.`,
+    overview: `Live air quality in ${name}, ${where}, from the official monitoring stations that report to the Central Pollution Control Board (CPCB).`,
+    faqs: [],
+    areas: [],
+  };
+});
 
-/** Feed city name (lower case) -> city key */
-export const FEED_NAME_TO_KEY: Record<string, string> = Object.fromEntries(
-  OTHER_CITIES.flatMap((c) => c.feedNames.map((n) => [n, c.key]))
-);
+/** Hand-written cities first, then the rest of India. */
+export const ALL_OTHER_CITIES: OtherCity[] = [...OTHER_CITIES, ...INDIA_CITIES];
+
+export const OTHER_CITY_BY_KEY: Record<string, OtherCity> = Object.fromEntries(ALL_OTHER_CITIES.map((c) => [c.key, c]));
+
+const FEED_NAME_TO_CITIES = new Map<string, OtherCity[]>();
+for (const c of ALL_OTHER_CITIES) for (const n of c.feedNames) FEED_NAME_TO_CITIES.set(n, [...(FEED_NAME_TO_CITIES.get(n) ?? []), c]);
+
+/** City key for a feed row. The state only matters when two cities share a name. */
+export function feedCityKey(city: string, state: string): string | undefined {
+  const hits = FEED_NAME_TO_CITIES.get(city.trim().toLowerCase());
+  if (!hits) return undefined;
+  if (hits.length === 1) return hits[0].key;
+  return hits.find((c) => c.state.toLowerCase() === state.trim().toLowerCase())?.key;
+}
 
 /** Slug used in /<city>/<slug> URLs and share cards. */
 export const areaSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
