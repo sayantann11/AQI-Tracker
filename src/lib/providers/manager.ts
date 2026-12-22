@@ -8,6 +8,7 @@ import { CPCB_SAMPLE_RECORDS } from '../fixtures/cpcb-sample';
 import { DELHI_NCR_STATIONS } from '../fixtures/delhi-stations';
 import { calculateDistanceKm } from '../utils/geo';
 import { estimateFromNeighbors } from '../aqi/neighbors';
+import { isActive } from '../aqi/board';
 
 interface CachedEntry {
   data: AQIApiResponse;
@@ -87,11 +88,12 @@ export class AQIDataManager {
    * 3) otherwise an atmospheric-model estimate for the exact coordinates (labelled)
    * 4) if the model is down, the nearest real station with its distance shown
    */
-  async getAQIForLocation(lat: number, lng: number, locationName: string, city = 'Delhi NCR') {
-    const latest = await this.getLatestAQI();
-    const allReal = latest.stations.filter((s) => hasReading(s) && !s.isEstimate);
+  async getAQIForLocation(lat: number, lng: number, locationName: string, city = 'India', stations?: StationMeasurement[]) {
+    // Callers outside Delhi NCR pass the national list: getLatestAQI only holds NCR stations.
+    const pool = stations ?? (await this.getLatestAQI()).stations;
+    const allReal = pool.filter((s) => hasReading(s) && !s.isEstimate);
     // Prefer stations reported within 3 h; only fall back to older ones if nothing fresh exists
-    const freshReal = allReal.filter((s) => s.freshnessStatus !== 'stale');
+    const freshReal = allReal.filter(isActive);
     const real = freshReal.length > 0 ? freshReal : allReal;
     const ranked = real
       .map((s) => ({ station: s, distKm: Math.round(calculateDistanceKm(lat, lng, s.latitude, s.longitude) * 10) / 10 }))

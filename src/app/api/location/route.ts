@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AQIDataManager } from '@/lib/providers/manager';
+import { isInNCR } from '@/lib/providers/cpcb';
+import { getOtherStations } from '@/lib/server/cities';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -10,7 +12,7 @@ export async function GET(request: NextRequest) {
   const lat = Number(p.get('lat'));
   const lng = Number(p.get('lng'));
   const name = (p.get('name') || 'Your location').slice(0, 80);
-  const city = (p.get('city') || 'Delhi NCR').slice(0, 60);
+  const city = (p.get('city') || 'India').slice(0, 60);
 
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return NextResponse.json({ success: false, error: 'INVALID_COORDINATES' }, { status: 400 });
@@ -20,7 +22,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'OUTSIDE_INDIA' }, { status: 422 });
   }
   try {
-    const result = await new AQIDataManager().getAQIForLocation(lat, lng, name, city);
+    // Outside Delhi NCR the nearest station comes from the national feed.
+    const national = isInNCR(lat, lng) ? undefined : await getOtherStations();
+    const result = await new AQIDataManager().getAQIForLocation(lat, lng, name, city, national);
     return NextResponse.json({ success: true, ...result }, { headers: { 'Cache-Control': 'public, s-maxage=300' } });
   } catch (e: any) {
     return NextResponse.json({ success: false, error: 'NO_DATA' }, { status: 502 });

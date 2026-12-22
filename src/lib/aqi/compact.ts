@@ -7,7 +7,7 @@ import { AQI_CATEGORIES } from './category';
  * and put back in the browser. Anything that differs from the static table is kept as it is, so the
  * round trip never changes the data.
  */
-const POLLUTANT_META: Record<PollutantId, { name: string; formula: string; unit: string }> = {
+export const POLLUTANT_META: Record<PollutantId, { name: string; formula: string; unit: string }> = {
   pm25: { name: 'Fine Particles', formula: 'PM2.5', unit: 'µg/m³' },
   pm10: { name: 'Coarse Particles', formula: 'PM10', unit: 'µg/m³' },
   no2: { name: 'Nitrogen Dioxide', formula: 'NO₂', unit: 'µg/m³' },

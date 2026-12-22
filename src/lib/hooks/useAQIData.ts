@@ -100,11 +100,12 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
           setLocationNotice(`No official monitor right at ${name}. ${primary.estimateNote || 'Showing an estimate for this spot.'}`);
         } else {
           // keep the resolved station selectable even if this browser's copy of the list has a different id/snapshot
-          if (!dataRef.current?.stations.some((s) => s.id === primary.id)) {
+          const listed = !!dataRef.current?.stations.some((s) => s.id === primary.id);
+          if (!listed) {
             setExtraStations((prev) => [primary, ...prev.filter((s) => s.id !== primary.id)].slice(0, 5));
           }
           setSelectedStationId(primary.id);
-          writeUrl({ station: primary.id, loc: null });
+          writeUrl(listed ? { station: primary.id, loc: null } : { station: null, loc: `${lat.toFixed(4)},${lng.toFixed(4)},${name}` });
           setLocationNotice(
             `Showing ${primary.name}, the nearest official station to ${name}${primary.distanceKm ? ` (${primary.distanceKm} km away)` : ''}.`
           );
@@ -138,7 +139,7 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
         try { info = await reverseGeocodeIndianCoordinates(lat, lng); } catch {}
         if (geoRequestIdRef.current !== reqId) return;
         setUserLocation({ lat, lng, ...info });
-        await selectLocation(lat, lng, info.locality || 'Your location', info.city || 'Delhi NCR');
+        await selectLocation(lat, lng, info.locality || 'Your location', info.city || 'India');
         if (geoRequestIdRef.current === reqId) setIsLocating(false);
       },
       (geoErr) => {
@@ -181,7 +182,7 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
         const [la, ln, ...rest] = locParam.split(',');
         const lat = Number(la);
         const lng = Number(ln);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) selectLocation(lat, lng, rest.join(',') || 'Your location', 'Delhi NCR');
+        if (Number.isFinite(lat) && Number.isFinite(lng)) selectLocation(lat, lng, rest.join(',') || 'Your location', 'India');
       }
       const saved = localStorage.getItem('airscope_favorites');
       if (saved) setFavorites(JSON.parse(saved));

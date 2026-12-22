@@ -13,7 +13,7 @@ export interface BoardSummary {
 
 /** Same rule as the rest of the site: only measured stations that reported within 3 hours feed the average. */
 export function isActive(s: StationMeasurement): boolean {
-  return s.aqi !== null && s.aqi > 0 && !s.isEstimate && s.freshnessStatus !== 'stale';
+  return s.aqi !== null && s.aqi > 0 && !s.isEstimate && (s.freshnessStatus === 'fresh' || s.freshnessStatus === 'delayed');
 }
 
 export function summarizeStations(stations: StationMeasurement[]): BoardSummary {
