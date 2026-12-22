@@ -53,7 +53,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search Delhi, Noida, Dwarka, Anand Vihar..."
+                placeholder="Search stations in Delhi NCR..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange?.(e.target.value)}
                 className="w-full bg-[#111722] border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all"
@@ -69,11 +69,17 @@ export const Navigation: React.FC<NavigationProps> = ({
             <Link href="/#interactive-map" className="hover:text-white transition-colors">
               NCR Map
             </Link>
-            <Link href="/#comparison" className="hover:text-white transition-colors">
+            <Link href="/#comparison" className="hidden 2xl:inline hover:text-white transition-colors">
               Compare Stations
             </Link>
             <Link href="/cities" className="hover:text-white transition-colors">
               All Cities
+            </Link>
+            <Link href="/most-polluted-cities-in-india" className="hover:text-white transition-colors">
+              India Ranking
+            </Link>
+            <Link href="/year-in-air-2026" className="text-orange-300 hover:text-orange-200 transition-colors">
+              Year in Air
             </Link>
             <Link href="/learn" className="hover:text-white text-emerald-400 flex items-center gap-1.5 transition-colors">
               <BookOpen className="w-3.5 h-3.5" />
@@ -82,7 +88,7 @@ export const Navigation: React.FC<NavigationProps> = ({
             <Link href="/#health-guide" className="hidden 2xl:inline hover:text-white transition-colors">
               Health Guide
             </Link>
-            <Link href="/air-purifier-calculator" className="hover:text-white transition-colors">
+            <Link href="/air-purifier-calculator" className="hidden 2xl:inline hover:text-white transition-colors">
               Purifier Calculator
             </Link>
           </nav>
@@ -167,6 +173,20 @@ export const Navigation: React.FC<NavigationProps> = ({
               className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-center"
             >
               All Cities
+            </Link>
+            <Link
+              href="/most-polluted-cities-in-india"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-center"
+            >
+              India Ranking
+            </Link>
+            <Link
+              href="/year-in-air-2026"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-2.5 rounded-lg bg-orange-300/10 text-orange-200 border border-orange-300/20 text-center"
+            >
+              Year in Air 2026
             </Link>
             <Link
               href="/learn"

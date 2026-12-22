@@ -3,7 +3,7 @@
  * Order: explicit NEXT_PUBLIC_SITE_URL (a real custom domain) -> airscope.online.
  */
 export const SITE_NAME = 'AirScope India';
-export const SITE_TAGLINE = 'Live Delhi NCR Air Quality (AQI) Tracker';
+export const SITE_TAGLINE = 'Live Air Quality (AQI) Across India';
 export const DEFAULT_SITE_URL = 'https://airscope.online';
 
 export function getSiteUrl(): string {

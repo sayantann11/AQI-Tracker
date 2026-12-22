@@ -2,10 +2,12 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import type { PollutantId, StationMeasurement } from '@/types/aqi';
 import { CPCBProvider } from '../providers/cpcb';
-import { FEED_NAME_TO_KEY, type OtherCity } from '../fixtures/other-cities';
+import { OTHER_CITY_BY_KEY, feedCityKey, type OtherCity } from '../fixtures/other-cities';
 import { getAQICategory } from '../aqi/category';
 import { POLLUTANT_META } from '../aqi/compact';
 import { summarizeStations, type BoardSummary } from '../aqi/board';
+import { rankCities, type CityIdentity, type IndiaCityRow } from '../aqi/india-ranking';
+import { CITY_CENTERS } from '../places';
 import { feedWindow } from '../aqi/feed-window';
 
 /** Cached without the fixed text and the pollutants a station lacks: Next refuses cache entries over 2 MB. */
@@ -63,7 +65,7 @@ async function allStations(): Promise<StationMeasurement[] | null> {
   }
 }
 
-export const cityKeyOf = (s: StationMeasurement): string | undefined => FEED_NAME_TO_KEY[s.city.trim().toLowerCase()];
+export const cityKeyOf = (s: StationMeasurement): string | undefined => feedCityKey(s.city, s.state);
 
 export interface CityBoard {
   city: OtherCity;
@@ -88,3 +90,20 @@ export async function getOtherStations(): Promise<StationMeasurement[]> {
   return (await allStations()) ?? [];
 }
 
+
+const NCR_IDENTITY: Record<string, CityIdentity> = Object.fromEntries(
+  Object.entries(CITY_CENTERS).map(([key, c]) => [
+    c.name.toLowerCase(),
+    { key, name: c.name, state: key === 'delhi' ? 'Delhi' : key === 'gurugram' || key === 'faridabad' ? 'Haryana' : 'Uttar Pradesh', latitude: c.lat, longitude: c.lng },
+  ])
+);
+
+/** Every reporting Indian city by AQI, most polluted first. Empty when the feed is down. */
+export async function getIndiaRanking(): Promise<IndiaCityRow[]> {
+  return rankCities((await allStations()) ?? [], (s) => {
+    const ncr = NCR_IDENTITY[s.city.trim().toLowerCase()];
+    if (ncr) return ncr;
+    const key = cityKeyOf(s);
+    return key ? OTHER_CITY_BY_KEY[key] : undefined;
+  });
+}

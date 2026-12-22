@@ -1,5 +1,5 @@
 import { DELHI_NCR_STATIONS } from './fixtures/delhi-stations';
-import { OTHER_CITIES, areaSlug } from './fixtures/other-cities';
+import { INDIA_CITIES, OTHER_CITIES, areaSlug } from './fixtures/other-cities';
 import { CITY_ROUTE, hasStationNearby, localityPath, routedLocalities, stationPath } from './localities';
 import { stationSearchName } from './station-label';
 
@@ -43,4 +43,13 @@ export function siteIndex(): CityIndex[] {
     areas: c.areas.map((a) => ({ name: a.name, href: `/${c.key}/${areaSlug(a.name)}` })).sort(byName),
   }));
   return [...ncr, ...others];
+}
+
+/** The rest of India's cities with a CPCB station, grouped by state. */
+export function indiaByState(): Array<{ state: string; cities: PageLink[] }> {
+  const by = new Map<string, PageLink[]>();
+  for (const c of INDIA_CITIES) by.set(c.state, [...(by.get(c.state) ?? []), { name: c.name, href: `/${c.key}` }]);
+  return [...by.entries()]
+    .map(([state, cities]) => ({ state, cities: cities.sort(byName) }))
+    .sort((a, b) => a.state.localeCompare(b.state));
 }

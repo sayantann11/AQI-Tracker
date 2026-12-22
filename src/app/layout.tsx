@@ -10,29 +10,12 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Delhi AQI Today – Live Air Quality Map | AirScope India',
+    default: 'AQI Today: Live Air Quality Across India | AirScope',
     template: '%s | AirScope India',
   },
   description:
-    'Delhi AQI today from 20+ official CPCB/DPCC stations. Live PM2.5 and PM10 for Anand Vihar, Dwarka, Rohini, Noida, Gurugram, Ghaziabad and Faridabad.',
-  keywords: [
-    'Delhi AQI today',
-    'Delhi air quality live',
-    'AQI Delhi',
-    'Delhi pollution today',
-    'Delhi PM2.5',
-    'Anand Vihar AQI',
-    'Dwarka AQI',
-    'Rohini AQI',
-    'Noida AQI live',
-    'Gurugram AQI',
-    'Faridabad AQI',
-    'Ghaziabad AQI',
-    'Delhi NCR air quality',
-    'AirScope India',
-    'CPCB air quality index',
-    'NAQI India',
-  ],
+    'Live AQI for every Indian city with an official CPCB station: Delhi, Mumbai, Bengaluru, Pune, Hyderabad, Kolkata and 280 more. PM2.5, PM10 and city rankings, updated hourly.',
+  keywords: ['AQI today', 'India AQI', 'air quality index India', 'live AQI', 'Delhi AQI today', 'Mumbai AQI', 'most polluted city in India', 'PM2.5', 'CPCB AQI'],
   authors: [{ name: 'AirScope India' }],
   creator: 'AirScope India',
   publisher: 'AirScope India',
@@ -46,16 +29,16 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'AirScope India',
-    images: [{ url: '/api/card?k=city&id=delhi&format=og', width: 1200, height: 630, alt: 'Delhi AQI today' }],
-    title: 'Delhi AQI Today – Live Air Quality Map | AirScope India',
+    images: [{ url: '/api/ranking-card', width: 1200, height: 630, alt: 'Most polluted cities in India right now' }],
+    title: 'AQI Today: Live Air Quality Across India | AirScope',
     description:
-      'Check Delhi AQI today with live readings from 20+ official CPCB/DPCC monitoring stations. Real-time PM2.5, PM10 for entire Delhi NCR.',
+      'Live AQI for every Indian city with an official CPCB station, and which ones have the worst and cleanest air right now.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Delhi AQI Today – Live Air Quality Map | AirScope India',
+    title: 'AQI Today: Live Air Quality Across India | AirScope',
     description:
-      'Check Delhi AQI today with live readings from 20+ official CPCB/DPCC monitoring stations.',
+      'Live AQI for every Indian city with an official CPCB station, and which ones have the worst and cleanest air right now.',
   },
   robots: {
     index: true,
@@ -88,7 +71,7 @@ export default function RootLayout({
     name: 'AirScope India',
     url: siteUrl,
     description:
-      'Real-time air quality intelligence platform for Delhi NCR based on official CPCB continuous ambient air quality monitoring station (CAAQMS) data.',
+      'Live air quality for cities across India from official CPCB monitoring stations.',
     inLanguage: 'en-IN',
   };
 
@@ -99,11 +82,8 @@ export default function RootLayout({
     url: siteUrl,
     logo: `${siteUrl}/icon.svg`,
     description:
-      'AirScope India provides hyperlocal real-time air quality data for Delhi NCR powered by official CPCB and DPCC monitoring stations.',
-    areaServed: {
-      '@type': 'AdministrativeArea',
-      name: 'Delhi National Capital Region (NCR), India',
-    },
+      'AirScope India shows live air quality for cities across India from official CPCB and state pollution board stations.',
+    areaServed: { '@type': 'Country', name: 'India' },
   };
 
   return (

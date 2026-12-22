@@ -21,11 +21,13 @@ const DISMISS_KEY = 'airscope-advisory-dismissed';
  */
 export function AdvisoryBanner() {
   const pathname = usePathname();
-  const inEmbed = pathname?.startsWith('/embed/') ?? false;
+  // The advisory is about Delhi's air, so it stays off pages about other cities and off embedded widgets.
+  const first = pathname?.split('/')[1] ?? '';
+  const hidden = !['', 'delhi', 'noida', 'gurugram', 'ghaziabad', 'faridabad', 'grap', 'most-polluted-areas-today'].includes(first);
   const [state, setState] = useState<{ aqi: number; advisory: Advisory } | null>(null);
 
   useEffect(() => {
-    if (inEmbed) return;
+    if (hidden) return;
     let cancelled = false;
     fetch(`/api/snapshot?k=city&id=delhi&t=${Math.floor(Date.now() / 600000)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -44,9 +46,9 @@ export function AdvisoryBanner() {
     return () => {
       cancelled = true;
     };
-  }, [inEmbed]);
+  }, [hidden]);
 
-  if (!state || inEmbed) return null;
+  if (!state || hidden) return null;
   const { aqi, advisory: a } = state;
 
   const dismiss = () => {

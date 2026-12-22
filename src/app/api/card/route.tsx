@@ -22,7 +22,7 @@ function fallbackCard(width: number, height: number, og: boolean) {
         }}
       >
         <div style={{ display: 'flex', fontSize: og ? 26 : 34, color: '#34d399', letterSpacing: 2 }}>LIVE AIR QUALITY</div>
-        <div style={{ display: 'flex', fontSize: og ? 64 : 84, fontWeight: 800 }}>Delhi NCR AQI, updated hourly</div>
+        <div style={{ display: 'flex', fontSize: og ? 64 : 84, fontWeight: 800 }}>AQI across India, updated hourly</div>
         <div style={{ display: 'flex', fontSize: og ? 28 : 38, color: '#9ca3af' }}>Official CPCB station data | {host}</div>
       </div>
     ),
