@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getIndiaRanking } from '@/lib/server/cities';
 import { cardFonts } from '@/lib/server/card-fonts';
+import { cacheFor } from '@/lib/server/card-cache';
 import { SITE_URL } from '@/lib/site';
 
 export const runtime = 'edge';
@@ -46,6 +47,6 @@ export async function GET() {
         </div>
       </div>
     ),
-    { width: 1200, height: 630, fonts: await cardFonts(), headers: { 'Cache-Control': `public, s-maxage=${top.length ? 600 : 60}` } }
+    { width: 1200, height: 630, fonts: await cardFonts(), headers: cacheFor(`public, s-maxage=${top.length ? 600 : 60}`) }
   );
 }
