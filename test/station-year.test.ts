@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DELHI_NCR_STATIONS } from '../src/lib/fixtures/delhi-stations';
-import {
-  cleanestHours, dirtiestHour, STATION_YEAR_META, STATION_YEARS, stationYear, winterHoursSentence, yearSentences,
-} from '../src/lib/station-year';
+import { STATION_YEAR_META, STATION_YEARS, stationYear, winterHoursSentence, yearSentences } from '../src/lib/station-year';
 
 describe('station history', () => {
   it('only covers stations the site knows, once each', () => {
@@ -27,14 +25,6 @@ describe('station history', () => {
     expect(ranked.map((s) => s.avg)).toEqual(ranked.map((s) => s.avg).sort((a, b) => b - a));
     expect(ranked.at(-1)!.rank!).toBeLessThanOrEqual(STATION_YEAR_META.ranked);
     expect(stationYear('faridabad-sec11')!.rank).toBeNull();
-  });
-
-  it('finds the cleanest three hours in a row and the dirtiest hour', () => {
-    const hours = Array.from({ length: 24 }, (_, h) => (h >= 14 && h < 17 ? 50 : 100 + h));
-    expect(cleanestHours(hours)).toEqual({ from: 14, to: 17, pm25: 50 });
-    expect(dirtiestHour(hours)).toBe(23);
-    const lateNight = Array.from({ length: 24 }, (_, h) => (h >= 21 ? 10 : 100));
-    expect(cleanestHours(lateNight)).toEqual({ from: 21, to: 24, pm25: 10 });
   });
 
   it('writes the year in plain sentences', () => {

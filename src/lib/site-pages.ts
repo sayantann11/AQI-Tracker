@@ -137,6 +137,12 @@ export function sitePages(): SitePage[] {
       priority: 0.8,
     },
     {
+      url: `${siteUrl}/what-time-is-aqi-lowest`,
+      lastModified: updated('what-time-is-aqi-lowest'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
       url: `${siteUrl}/cleanest-cities-in-india`,
       changeFrequency: 'daily',
       priority: 0.9,

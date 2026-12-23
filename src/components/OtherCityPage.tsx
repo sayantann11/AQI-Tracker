@@ -15,6 +15,7 @@ import { summarizeWeek } from '@/lib/aqi/area-insights';
 import { fetchPastPm25 } from '@/lib/providers/forecast';
 import { calculateDistanceKm } from '@/lib/utils/geo';
 import { WeekPattern } from '@/components/WeekPattern';
+import { CityHours } from '@/components/CityHours';
 import { liveCityFaqs } from '@/lib/aqi/city-faqs';
 import { yearFor } from '@/lib/year-in-air';
 import { isActive } from '@/lib/aqi/board';
@@ -168,6 +169,8 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
         </div>
 
         {week && <WeekPattern name={city.name} week={week} />}
+
+        <CityHours cityKey={city.key} name={city.name} />
 
         {city.areas.length > 0 && (
         <div className="space-y-3">

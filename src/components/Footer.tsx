@@ -135,6 +135,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link href="/what-time-is-aqi-lowest" className="hover:text-emerald-400 transition-colors">
+                  What Time Is AQI Lowest?
+                </Link>
+              </li>
+              <li>
                 <Link href="/learn/air-pollution-health-effects" className="hover:text-emerald-400 transition-colors">
                   Health Effects & Masks
                 </Link>

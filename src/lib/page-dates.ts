@@ -18,9 +18,13 @@ export const PAGE_DATES = {
   disclaimer: { published: '2026-11-14', updated: '2026-11-14' },
   'aqi-to-cigarettes': { published: '2026-12-23', updated: '2026-12-23' },
   'cleanest-cities-in-india': { published: '2026-12-23', updated: '2026-12-23' },
+  'what-time-is-aqi-lowest': { published: '2026-12-23', updated: '2026-12-23' },
   embed: { published: '2026-12-07', updated: '2026-12-07' },
   'air-purifier-calculator': { published: '2026-12-07', updated: '2026-12-07' },
 } satisfies Record<string, { published: string; updated: string }>;
+
+/** The day the city pages last got new hours-of-the-day averages */
+export const CITY_HOURS_UPDATED = '2026-12-23';
 
 /** The day each Delhi NCR station page last got new history */
 export const STATION_HISTORY_UPDATED = '2026-12-23';
