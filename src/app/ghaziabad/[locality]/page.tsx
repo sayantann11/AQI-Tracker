@@ -12,6 +12,7 @@ import { findLocality, localityMetadata } from '@/lib/localities';
 import { shareQuery } from '@/lib/places';
 import { stationSearchName, stationTitle } from '@/lib/station-label';
 import { StationInsights, NearbyPlaces } from '@/components/StationInsights';
+import { StationYear } from '@/components/StationYear';
 import { getStationInsights } from '@/lib/server/station-live';
 import { homeStationHref } from '@/lib/home-link';
 
@@ -172,6 +173,8 @@ export default async function LocalityPage({ params }: LocalityPageProps) {
         />
 
         <StationInsights station={station} insights={insights} />
+
+        <StationYear station={station} />
 
         {/* Hero Header */}
         <div className="space-y-4">
