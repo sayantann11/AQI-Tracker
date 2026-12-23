@@ -20,6 +20,7 @@ import { forecastLink } from '@/lib/forecast-cities';
 import { cityTenDay } from '@/lib/server/ten-day';
 import { CityHours } from '@/components/CityHours';
 import { liveCityFaqs } from '@/lib/aqi/city-faqs';
+import { monitorPath } from '@/lib/localities';
 import { yearFor } from '@/lib/year-in-air';
 import { isActive } from '@/lib/aqi/board';
 
@@ -28,6 +29,7 @@ const time = (iso: string) =>
 
 function StationCard({ s }: { s: StationMeasurement }) {
   const active = isActive(s);
+  const page = monitorPath(s);
   const pm25 = s.pollutants?.pm25?.value;
   return (
     <div className="p-5 rounded-2xl bg-[#0e141f] border border-white/10 space-y-3">
@@ -37,7 +39,9 @@ function StationCard({ s }: { s: StationMeasurement }) {
         </span>
         <span className={`text-xs font-mono ${active ? 'text-emerald-400' : 'text-amber-300'}`}>{active ? '● Reporting' : '● Delayed'}</span>
       </div>
-      <h3 className="font-bold text-base text-white">{s.name}</h3>
+      <h3 className="font-bold text-base text-white">
+        {page ? <Link href={page} className="hover:text-emerald-400">{s.name} AQI</Link> : s.name}
+      </h3>
       {s.aqi !== null ? (
         <div className="flex items-baseline gap-3">
           <span className="text-3xl font-extrabold font-mono text-white">{s.aqi}</span>

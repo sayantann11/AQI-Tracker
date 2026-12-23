@@ -27,8 +27,7 @@ describe('station links to the homepage', () => {
     expect(old('/?station=noida-sec62')).toBe('/noida/noida-sector-62');
     expect(old('/?station=delhi-ito&utm_source=x')).toBe('/delhi/ito');
   });
-  it('keeps stations without a page on the dashboard', () => {
-    expect(old('/?station=gr-noida-kp3')).toBe('/#station=gr-noida-kp3');
+  it('opens the dashboard for a station it does not know', () => {
     expect(old('/?station=someone else')).toBe('/#station=someone+else');
   });
   it('touches nothing else', () => {

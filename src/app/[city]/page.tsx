@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from '@/components/Link';
-import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
+import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from '@/lib/fixtures/delhi-stations';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { MapPin, ShieldCheck, ArrowLeft, Wind } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
-import { CITY_ROUTE, localityPath, routedLocalities, stationPath } from '@/lib/localities';
-import { shareQuery } from '@/lib/places';
+import { CITY_ROUTE, localityPath, stationPath } from '@/lib/localities';
+import { placeMetadata } from '@/lib/page-metadata';
 import { stationSearchName } from '@/lib/station-label';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
@@ -49,7 +49,7 @@ const CITY_DATA: Record<
     state: 'Delhi (NCT)',
     title: 'Delhi AQI Today — Live Air Quality Index, PM2.5 & Pollution Levels',
     description:
-      'Check real-time Delhi AQI today. Continuous monitoring across Anand Vihar, Dwarka, Rohini, ITO, and 20+ DPCC/CPCB stations with official health advisories.',
+      'Check real-time Delhi AQI today. Continuous monitoring across Anand Vihar, Dwarka, Rohini, ITO and more than 50 other official stations, with health advice.',
     overview:
       'Delhi features the highest density of continuous ambient air quality monitoring stations in India, operated by the Delhi Pollution Control Committee (DPCC), CPCB, and IMD.',
     airPollutionProfile:
@@ -80,7 +80,7 @@ const CITY_DATA: Record<
     state: 'Uttar Pradesh',
     title: 'Noida AQI Today — Real-Time Air Quality & PM2.5 Monitoring',
     description:
-      'Live Noida AQI today. Hyperlocal air quality readings from Sector-62, Sector-125, and Sector-1 stations based on official UPPCB and CPCB feeds.',
+      'Live Noida AQI today. Readings from Sector 62, Sector 125, Sector 1, Sector 116 and four more official stations, from the CPCB feed.',
     overview:
       'Noida is monitored continuously via automated stations situated in major industrial, tech corridor, and residential sectors under the Uttar Pradesh Pollution Control Board (UPPCB).',
     airPollutionProfile:
@@ -90,7 +90,7 @@ const CITY_DATA: Record<
     faqs: [
       {
         q: 'What is Noida AQI today?',
-        a: 'Noida AQI today is measured by UPPCB and CPCB stations across Sector 62, Sector 125, and Sector 1. Noida experiences elevated PM2.5 during winter months and during active construction periods.',
+        a: 'Noida AQI today is measured by official stations in Sectors 1, 39, 62, 110, 116, 125, 143 and 150. Noida experiences elevated PM2.5 during winter months and during active construction periods.',
       },
       {
         q: 'Is Noida air quality safe today?',
@@ -126,7 +126,7 @@ const CITY_DATA: Record<
     state: 'Uttar Pradesh',
     title: 'Ghaziabad AQI Today — Real-Time Air Quality Index & Telemetry',
     description:
-      'Track live Ghaziabad AQI today. Continuous CAAQMS readings from Vasundhara, Indirapuram, Sanjay Nagar, and Loni stations via UPPCB.',
+      'Track live Ghaziabad AQI today. Readings from Vasundhara, Indirapuram, Sanjay Nagar, Govindpuram, Wave City, Dasna and Loni, from the CPCB feed.',
     overview:
       'Ghaziabad hosts several continuous air quality monitoring stations tracking major industrial nodes, transit highways, and dense residential sectors.',
     airPollutionProfile:
@@ -136,7 +136,7 @@ const CITY_DATA: Record<
     faqs: [
       {
         q: 'What is Ghaziabad AQI today?',
-        a: 'Ghaziabad AQI today is tracked by UPPCB monitoring stations in Vasundhara, Indirapuram, Sanjay Nagar, and Loni. Industrial activity and GT Road traffic are primary pollution contributors.',
+        a: 'Ghaziabad AQI today is tracked by UPPCB monitoring stations in Vasundhara, Indirapuram, Sanjay Nagar, Govindpuram, Wave City, Dasna and Loni. Industrial activity and GT Road traffic are primary pollution contributors.',
       },
       {
         q: 'Is Ghaziabad more polluted than Delhi?',
@@ -149,7 +149,7 @@ const CITY_DATA: Record<
     state: 'Haryana',
     title: 'Faridabad AQI Today — Live Air Quality Index & PM2.5 Stats',
     description:
-      'Check real-time Faridabad AQI today. Continuous CAAQMS data from Sector 16A, Sector 30, and Sector 11 stations via HSPCB and CPCB.',
+      'Check real-time Faridabad AQI today. Readings from Sector 11, Sector 30 and New Industrial Town (NIT), from the CPCB feed.',
     overview:
       'Faridabad’s continuous monitoring stations provide hourly telemetry on particulate matter and industrial gases across key residential and industrial sectors.',
     airPollutionProfile:
@@ -159,7 +159,7 @@ const CITY_DATA: Record<
     faqs: [
       {
         q: 'What is Faridabad AQI today?',
-        a: 'Faridabad AQI today is measured by HSPCB continuous monitoring stations across Sectors 16A, 30, and 11. Industrial manufacturing and Mathura Road traffic are significant pollution contributors.',
+        a: 'Faridabad AQI today is measured by HSPCB monitoring stations in Sector 11, Sector 30 and New Industrial Town (NIT). Industrial manufacturing and Mathura Road traffic are significant pollution contributors.',
       },
       {
         q: 'How polluted is Faridabad compared to Delhi?',
@@ -175,50 +175,15 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: CityPageProps): Promise<Metadata> {
-  const other = OTHER_CITY_BY_KEY[params.city.toLowerCase()];
-  if (other) {
-    const url = `${siteUrl}/${other.key}`;
-    return {
-      title: other.title,
-      description: other.description,
-      alternates: { canonical: url },
-      openGraph: {
-        title: other.title,
-        description: other.description,
-        url,
-        type: 'website',
-        images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'city', id: other.key })}&format=og`, width: 1200, height: 630 }],
-      },
-      twitter: { card: 'summary_large_image', title: other.title, description: other.description },
-    };
-  }
-  const cityInfo = CITY_DATA[params.city.toLowerCase()];
+  const key = params.city.toLowerCase();
+  const page = { path: `/${key}`, card: { kind: 'city' as const, id: key } };
+  const other = OTHER_CITY_BY_KEY[key];
+  if (other) return placeMetadata({ ...page, title: other.title, description: other.description });
+  const cityInfo = CITY_DATA[key];
   if (!cityInfo) return {};
-
-  const url = `${siteUrl}/${params.city.toLowerCase()}`;
-
   // Many people still search for Gurugram by its old name
   const titleName = cityInfo.name === 'Gurugram' ? 'Gurugram (Gurgaon)' : cityInfo.name;
-  const shortTitle = `${titleName} AQI Today – Live Air Quality Index & PM2.5`;
-  return {
-    title: shortTitle,
-    description: cityInfo.description,
-    alternates: {
-      canonical: url,
-    },
-    openGraph: {
-      title: shortTitle,
-      description: cityInfo.description,
-      url,
-      type: 'website',
-      images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'city', id: params.city.toLowerCase() })}&format=og`, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: shortTitle,
-      description: cityInfo.description,
-    },
-  };
+  return placeMetadata({ ...page, title: `${titleName} AQI Today – Live Air Quality Index & PM2.5`, description: cityInfo.description });
 }
 
 export default function CityPage({ params }: CityPageProps) {
@@ -231,14 +196,11 @@ export default function CityPage({ params }: CityPageProps) {
     notFound();
   }
 
-  const cityAreas = routedLocalities()
-    .filter((u) => CITY_ROUTE[u.city] === cityKey)
-    .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en', { numeric: true });
+  const cityAreas = POPULAR_UNMONITORED_LOCALITIES.filter((u) => CITY_ROUTE[u.city] === cityKey).sort(byName);
 
   // Filter stations for this city
-  const cityStations = DELHI_NCR_STATIONS.filter(
-    (s) => s.city.toLowerCase() === cityInfo.name.toLowerCase()
-  );
+  const cityStations = DELHI_NCR_STATIONS.filter((s) => CITY_ROUTE[s.city] === cityKey).sort(byName);
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -347,15 +309,10 @@ export default function CityPage({ params }: CityPageProps) {
 
                 <div>
                   <h3 className="font-bold text-base text-white">
-                    {stationPath(station) ? (
-                      <Link href={stationPath(station)!} className="hover:text-emerald-400">
-                        {stationSearchName(station)} AQI
-                      </Link>
-                    ) : (
-                      station.name
-                    )}
+                    <Link href={stationPath(station)} className="hover:text-emerald-400">
+                      {stationSearchName(station)} AQI
+                    </Link>
                   </h3>
-                  <p className="text-xs text-gray-400 mt-1 leading-snug">{station.address}</p>
                 </div>
 
                 <div className="text-[11px] font-mono text-gray-400 border-t border-white/5 pt-2 flex items-center justify-between">
@@ -383,7 +340,7 @@ export default function CityPage({ params }: CityPageProps) {
               {cityAreas.map((u) => (
                 <Link
                   key={u.name}
-                  href={localityPath(u)!}
+                  href={localityPath(u)}
                   className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200"
                 >
                   {u.name}

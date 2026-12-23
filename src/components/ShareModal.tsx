@@ -10,8 +10,7 @@ import { SITE_URL } from '@/lib/site';
 /** The station's own page if it has one; a searched place only exists as the current address. */
 function shareUrl(stationId: string): string {
   const known = DELHI_NCR_STATIONS.find((s) => s.id === stationId);
-  const path = known && stationPath(known);
-  if (path) return `${SITE_URL}${path}`;
+  if (known) return `${SITE_URL}${stationPath(known)}`;
   return typeof window !== 'undefined' ? window.location.href : SITE_URL;
 }
 

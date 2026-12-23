@@ -12,12 +12,29 @@ describe('station history', () => {
   it('is consistent within each station', () => {
     for (const s of STATION_YEARS) {
       expect(s.months).toHaveLength(12);
-      expect(s.winterHours).toHaveLength(24);
-      expect(s.days).toBeGreaterThanOrEqual(220);
+      if (s.winterHours) expect(s.winterHours).toHaveLength(24);
       expect(s.over).toBeLessThanOrEqual(s.days);
       expect(s.worst[1]).toBeGreaterThan(s.best[1]);
       expect(s.worst[0] <= STATION_YEAR_META.end).toBe(true);
+      if (s.part) {
+        expect(s.rank).toBeNull();
+        expect(s.part.since <= s.worst[0] && s.part.since <= s.best[0]).toBe(true);
+      } else {
+        expect(s.days).toBeGreaterThanOrEqual(220);
+        expect(s.months).not.toContain(null);
+        expect(s.winterHours).not.toBeNull();
+      }
     }
+  });
+
+  it('says how far back the readings of a new monitor go', () => {
+    const y = stationYear('station-delhi-nangloi')!;
+    const text = yearSentences('Nangloi', y).join(' ');
+    expect(text).toContain('Readings from this monitor go back to 11 October.');
+    expect(text).toContain(`against ${y.part!.typical} at a typical Delhi NCR monitor`);
+    expect(text).not.toContain('was the worst month');
+    expect(winterHoursSentence('Nangloi', y)).toContain('In November and December, the air at Nangloi');
+    expect(yearSentences('Gurugram Vikas Sadan', stationYear('gurugram-vikas-sadan')!).join(' ')).toContain('on 235 days of 2026');
   });
 
   it('ranks by average, most polluted first, and leaves out monitors that do not follow the region', () => {

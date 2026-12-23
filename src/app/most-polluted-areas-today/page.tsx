@@ -8,6 +8,7 @@ import { getLatestData } from '@/lib/server/live';
 import { rankStations, cityAverages, newestReading, type RankedStation } from '@/lib/aqi/ranking';
 import { findStation } from '@/lib/places';
 import { stationPath, CITY_ROUTE } from '@/lib/localities';
+import { stationSearchName } from '@/lib/station-label';
 
 /** Rendered per request so the ranking always uses the newest copy of the feed. */
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,8 @@ function hrefFor(r: RankedStation): string | null {
 }
 
 function place(r: RankedStation): string {
+  const meta = findStation(r.id);
+  if (meta) return stationSearchName(meta);
   return r.city === 'Delhi' ? r.name : `${r.name}, ${r.city}`;
 }
 

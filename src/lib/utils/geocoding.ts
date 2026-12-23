@@ -47,7 +47,8 @@ export async function geocodeIndianLocation(query: string): Promise<GeocodedLoca
     if (
       st.name.toLowerCase().includes(lower) ||
       st.slug.toLowerCase().includes(lower) ||
-      st.address.toLowerCase().includes(lower) ||
+      st.searchName?.toLowerCase().includes(lower) ||
+      st.address?.toLowerCase().includes(lower) ||
       lower.includes(st.name.toLowerCase())
     ) {
       results.push({

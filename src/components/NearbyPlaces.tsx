@@ -1,39 +1,20 @@
 import React from 'react';
 import Link from '@/components/Link';
-import type { StationMetadata } from '@/lib/fixtures/delhi-stations';
-import { ESTIMATE_RADIUS_KM, hasStationNearby, localityPath, nearestStations, routedLocalities } from '@/lib/localities';
+import { POPULAR_UNMONITORED_LOCALITIES, type StationMetadata } from '@/lib/fixtures/delhi-stations';
+import { ESTIMATE_RADIUS_KM, hasStationNearby, localityPath, nearestStations } from '@/lib/localities';
 import { stationSearchName } from '@/lib/station-label';
 import { calculateDistanceKm } from '@/lib/utils/geo';
-import type { StationInsightData } from '@/lib/server/station-live';
-import { WeekPattern } from './WeekPattern';
-
-/** Live comparison and 7-day pattern for a station page. */
-export function StationInsights({ station, insights }: { station: StationMetadata; insights: StationInsightData }) {
-  const name = stationSearchName(station);
-  if (insights.sentences.length === 0 && !insights.week) return null;
-  return (
-    <div className="space-y-4">
-      {insights.sentences.length > 0 && (
-        <section className="rounded-xl border border-white/10 bg-[#0e141f] p-5 space-y-2">
-          <h2 className="text-base font-bold text-white">How {name} compares right now</h2>
-          <p className="text-sm text-gray-300 leading-relaxed">{insights.sentences.join(' ')}</p>
-        </section>
-      )}
-      {insights.week && <WeekPattern name={name} week={insights.week} />}
-    </div>
-  );
-}
 
 /** Closest places with their own page, stations and areas together, across city borders. */
 export function NearbyPlaces({ station }: { station: StationMetadata }) {
-  const stations = nearestStations(station.latitude, station.longitude, 6)
-    .filter((n) => n.station.id !== station.id && n.path)
-    .map((n) => ({ name: stationSearchName(n.station), href: n.path!, km: n.km }));
-  const areas = routedLocalities()
+  const stations = nearestStations(station.latitude, station.longitude, 9)
+    .filter((n) => n.station.id !== station.id)
+    .map((n) => ({ name: stationSearchName(n.station), href: n.path, km: n.km }));
+  const areas = POPULAR_UNMONITORED_LOCALITIES
     .filter(hasStationNearby)
     .map((u) => ({
       name: u.name,
-      href: localityPath(u)!,
+      href: localityPath(u),
       km: calculateDistanceKm(station.latitude, station.longitude, u.latitude, u.longitude),
     }))
     .sort((a, b) => a.km - b.km)

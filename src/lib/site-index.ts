@@ -1,6 +1,6 @@
-import { DELHI_NCR_STATIONS } from './fixtures/delhi-stations';
+import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from './fixtures/delhi-stations';
 import { INDIA_CITIES, OTHER_CITIES, areaSlug } from './fixtures/other-cities';
-import { CITY_ROUTE, hasStationNearby, localityPath, routedLocalities, stationPath } from './localities';
+import { CITY_ROUTE, hasStationNearby, localityPath, stationPath } from './localities';
 import { stationSearchName } from './station-label';
 
 export interface PageLink {
@@ -28,10 +28,10 @@ export function siteIndex(): CityIndex[] {
       name: city,
       state: stations[0].state,
       href: `/${route}`,
-      stations: stations.map((s) => ({ name: stationSearchName(s), href: stationPath(s)! })).sort(byName),
-      areas: routedLocalities()
+      stations: stations.map((s) => ({ name: stationSearchName(s), href: stationPath(s) })).sort(byName),
+      areas: POPULAR_UNMONITORED_LOCALITIES
         .filter((u) => u.city === city && hasStationNearby(u))
-        .map((u) => ({ name: u.name, href: localityPath(u)! }))
+        .map((u) => ({ name: u.name, href: localityPath(u) }))
         .sort(byName),
     };
   });
@@ -48,7 +48,8 @@ export function siteIndex(): CityIndex[] {
 /** The rest of India's cities with a CPCB station, grouped by state. */
 export function indiaByState(): Array<{ state: string; cities: PageLink[] }> {
   const by = new Map<string, PageLink[]>();
-  for (const c of INDIA_CITIES) by.set(c.state, [...(by.get(c.state) ?? []), { name: c.name, href: `/${c.key}` }]);
+  const listed = new Set(Object.values(CITY_ROUTE));
+  for (const c of INDIA_CITIES.filter((c) => !listed.has(c.key))) by.set(c.state, [...(by.get(c.state) ?? []), { name: c.name, href: `/${c.key}` }]);
   return [...by.entries()]
     .map(([state, cities]) => ({ state, cities: cities.sort(byName) }))
     .sort((a, b) => a.state.localeCompare(b.state));

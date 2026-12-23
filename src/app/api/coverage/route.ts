@@ -1,13 +1,17 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { getOtherStations } from '@/lib/server/cities';
 import { isActive } from '@/lib/aqi/board';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-/** Diagnostics: what the national feed covers right now, by city. Public data only. */
-export async function GET() {
+/** Diagnostics: what the national feed covers right now, by city, or every station with ?list=stations. Public data only. */
+export async function GET(req: NextRequest) {
   const stations = await getOtherStations();
+  if (req.nextUrl.searchParams.get('list') === 'stations') {
+    const rows = stations.map((s) => [s.id, s.name, s.city, s.state, s.agency, s.latitude, s.longitude, s.pollutants.pm25.subIndex, s.lastUpdated]);
+    return NextResponse.json(rows, { headers: { 'Cache-Control': 'public, s-maxage=300' } });
+  }
   const cities = new Map<string, { city: string; state: string; lat: number; lng: number; stations: string[] }>();
   for (const s of stations) {
     const key = `${s.city}|${s.state}`;

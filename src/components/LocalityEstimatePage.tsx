@@ -6,7 +6,8 @@ import { Footer } from '@/components/Footer';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
 import { placeSlug } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
-import { CITY_ROUTE, localityLabel, localityPath, nearbyLocalities, nearestStations } from '@/lib/localities';
+import { CITY_ROUTE, localityLabel, localityPath, nearbyLocalities, nearestStations, placeLabel } from '@/lib/localities';
+import { stationSearchName } from '@/lib/station-label';
 import { compassDirection, liveSentences } from '@/lib/aqi/area-insights';
 import { WeekPattern } from '@/components/WeekPattern';
 import { getNcrAreaLive, type AreaLive } from '@/lib/server/area-live';
@@ -40,8 +41,6 @@ export interface EstimateViewProps {
   live?: AreaLive | null;
 }
 
-const stationLabel = (name: string, city: string) => (name.toLowerCase().includes(city.toLowerCase()) ? name : `${name}, ${city}`);
-
 /** Wrapper for the Delhi NCR areas: nearest stations come from the NCR registry. */
 export async function LocalityEstimatePage({ locality: u }: { locality: UnmonitoredLocality }) {
   const nearest = nearestStations(u.latitude, u.longitude, 3);
@@ -56,21 +55,21 @@ export async function LocalityEstimatePage({ locality: u }: { locality: Unmonito
     <EstimatePageView
       name={u.name}
       cityName={u.city}
-      cityRoute={CITY_ROUTE[u.city]!}
-      path={localityPath(u)!}
+      cityRoute={CITY_ROUTE[u.city]}
+      path={localityPath(u)}
       slug={placeSlug(u.name)}
       label={localityLabel(u)}
       description={u.description}
       sources={u.sources}
       near={nearest.map(({ station, km, path }) => ({
         key: station.id,
-        label: stationLabel(station.name, station.city),
+        label: placeLabel(stationSearchName(station), station.city),
         km,
         agency: station.agency,
         href: path,
         direction: compassDirection(u.latitude, u.longitude, station.latitude, station.longitude),
       }))}
-      others={nearbyLocalities(u, 8).map((o) => ({ name: o.name, href: localityPath(o)! }))}
+      others={nearbyLocalities(u, 8).map((o) => ({ name: o.name, href: localityPath(o) }))}
       live={live}
     />
   );

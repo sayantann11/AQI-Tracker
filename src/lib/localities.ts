@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import {
   DELHI_NCR_STATIONS,
   POPULAR_UNMONITORED_LOCALITIES,
@@ -6,41 +5,42 @@ import {
   type UnmonitoredLocality,
 } from './fixtures/delhi-stations';
 import { calculateDistanceKm } from './utils/geo';
-import { placeSlug, shareQuery } from './places';
-import { getSiteUrl } from './site';
+import { placeSlug } from './places';
 
-/** Cities that have their own /<city>/<locality> route. */
-export const CITY_ROUTE: Partial<Record<StationMetadata['city'], string>> = {
+/** First part of the address of a city's pages. */
+export const CITY_ROUTE: Record<StationMetadata['city'], string> = {
   Delhi: 'delhi',
   Noida: 'noida',
+  'Greater Noida': 'greater-noida',
   Gurugram: 'gurugram',
   Ghaziabad: 'ghaziabad',
   Faridabad: 'faridabad',
 };
 
-export function stationPath(s: StationMetadata): string | null {
-  const route = CITY_ROUTE[s.city];
-  return route ? `/${route}/${s.slug}` : null;
+export const stationPath = (s: StationMetadata): string => `/${CITY_ROUTE[s.city]}/${s.slug}`;
+
+export const localityPath = (u: UnmonitoredLocality): string => `/${CITY_ROUTE[u.city]}/${placeSlug(u.name)}`;
+
+/** The Delhi NCR monitor or area at an address: /delhi/nangloi, /noida/noida-sector-18. */
+export function placeAt(city: string, slug: string): { station: StationMetadata } | { area: UnmonitoredLocality } | null {
+  const station = DELHI_NCR_STATIONS.find((s) => CITY_ROUTE[s.city] === city && s.slug === slug);
+  if (station) return { station };
+  const area = POPULAR_UNMONITORED_LOCALITIES.find((u) => CITY_ROUTE[u.city] === city && placeSlug(u.name) === slug);
+  return area ? { area } : null;
 }
 
-export function localityPath(u: UnmonitoredLocality): string | null {
-  const route = CITY_ROUTE[u.city];
-  return route ? `/${route}/${placeSlug(u.name)}` : null;
-}
-
-export function findLocality(city: UnmonitoredLocality['city'], slug: string): UnmonitoredLocality | undefined {
-  return POPULAR_UNMONITORED_LOCALITIES.find((u) => u.city === city && placeSlug(u.name) === slug);
-}
-
-/** Every unmonitored locality that has a page. */
-export function routedLocalities(): UnmonitoredLocality[] {
-  return POPULAR_UNMONITORED_LOCALITIES.filter((u) => CITY_ROUTE[u.city]);
+/** Page of a monitor from the national feed, found by its position because that feed has its own ids. */
+export function monitorPath(m: { city: string; latitude: number; longitude: number }): string | null {
+  const known = DELHI_NCR_STATIONS.find(
+    (s) => s.city === m.city && calculateDistanceKm(s.latitude, s.longitude, m.latitude, m.longitude) < 0.05
+  );
+  return known ? stationPath(known) : null;
 }
 
 export interface NearStation {
   station: StationMetadata;
   km: number;
-  path: string | null;
+  path: string;
 }
 
 /** Closest official stations to a point, nearest first. */
@@ -66,9 +66,9 @@ export function hasStationNearby(u: UnmonitoredLocality): boolean {
   return !!n && n.km <= ESTIMATE_RADIUS_KM;
 }
 
-/** Other localities with pages in the same city, nearest first. */
+/** Other localities in the same city, nearest first. */
 export function nearbyLocalities(u: UnmonitoredLocality, n = 6): UnmonitoredLocality[] {
-  return routedLocalities()
+  return POPULAR_UNMONITORED_LOCALITIES
     .filter((o) => o.city === u.city && o.name !== u.name)
     .sort(
       (a, b) =>
@@ -78,30 +78,8 @@ export function nearbyLocalities(u: UnmonitoredLocality, n = 6): UnmonitoredLoca
     .slice(0, n);
 }
 
-/** "Noida Sector 18" stays as is; "Saket" becomes "Saket, Delhi" for titles. */
-export function localityLabel(u: UnmonitoredLocality): string {
-  return u.name.toLowerCase().includes(u.city.toLowerCase()) ? u.name : `${u.name}, ${u.city}`;
-}
+/** "Noida Sector 18" stays as is; "Saket" becomes "Saket, Delhi". */
+export const placeLabel = (name: string, city: string): string =>
+  name.toLowerCase().includes(city.toLowerCase()) ? name : `${name}, ${city}`;
 
-export function localityMetadata(u: UnmonitoredLocality): Metadata {
-  const siteUrl = getSiteUrl();
-  const slug = placeSlug(u.name);
-  const label = localityLabel(u);
-  const title = `${label} AQI Today – Live PM2.5 & Air Quality`;
-  const description = `${u.name} AQI today, estimated from the nearest official CPCB stations. Live PM2.5, cigarette meter, health advice and the best time to open windows in ${label}.`;
-  const url = `${siteUrl}${localityPath(u)}`;
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    ...(hasStationNearby(u) ? {} : { robots: { index: false, follow: true } }),
-    openGraph: {
-      title,
-      description,
-      url,
-      type: 'website',
-      images: [{ url: `${siteUrl}/api/card?${shareQuery({ kind: 'place', id: slug })}&format=og`, width: 1200, height: 630 }],
-    },
-    twitter: { card: 'summary_large_image', title, description },
-  };
-}
+export const localityLabel = (u: UnmonitoredLocality): string => placeLabel(u.name, u.city);
