@@ -22,6 +22,9 @@ export const PAGE_DATES = {
   'air-purifier-calculator': { published: '2026-12-07', updated: '2026-12-07' },
 } satisfies Record<string, { published: string; updated: string }>;
 
+/** The day each Delhi NCR station page last got new history */
+export const STATION_HISTORY_UPDATED = '2026-12-23';
+
 export type DatedPage = keyof typeof PAGE_DATES;
 
 /** Midnight in India on a YYYY-MM-DD date */

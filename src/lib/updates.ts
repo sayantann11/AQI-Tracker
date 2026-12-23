@@ -1,7 +1,11 @@
 import { GRAP_STATUS } from '@/config/grap';
 import { lastReviewed } from './grap/schedule';
 import { WINTER_RULES_CHECKED } from './grap/winter-rules';
-import { PAGE_DATES } from './page-dates';
+import { DELHI_NCR_STATIONS } from './fixtures/delhi-stations';
+import { stationPath } from './localities';
+import { PAGE_DATES, STATION_HISTORY_UPDATED } from './page-dates';
+import { stationSearchName } from './station-label';
+import { stationYear } from './station-year';
 import { YEAR_META } from './year-in-air';
 
 export interface SiteUpdate {
@@ -52,6 +56,18 @@ export function siteUpdates(): SiteUpdate[] {
       summary: 'What Good, Satisfactory, Moderate, Poor, Very Poor and Severe mean, and what to do at each level.',
       updated: PAGE_DATES['learn/indian-aqi-categories'].updated,
     },
+    ...DELHI_NCR_STATIONS.flatMap((s) => {
+      const path = stationPath(s);
+      const year = stationYear(s.id);
+      if (!path || !year) return [];
+      const name = stationSearchName(s);
+      return [{
+        path,
+        title: `${name}: live AQI, 2026 history and the cleanest hours`,
+        summary: `PM2.5 at ${name} month by month in 2026, its worst and cleanest days, and the hours when the air is usually cleanest in winter.`,
+        updated: STATION_HISTORY_UPDATED,
+      }];
+    }),
   ];
   return list.sort((a, b) => b.updated.localeCompare(a.updated));
 }

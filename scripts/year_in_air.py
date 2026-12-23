@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds src/lib/fixtures/year-in-air-2026.json for /year-in-air-2026.
+"""Builds src/lib/fixtures/year-in-air-2026.json for /year-in-air-2026
+and station-year-2026.json for the Delhi NCR station pages.
 
 Source: PM2.5 readings of India's official CPCB-network stations for 2026, as archived by OpenAQ
 (public bucket openaq-data-archive, no key needed).
@@ -182,6 +183,96 @@ def plausible(day_means):
     return out
 
 
+def station_days(hours, last):
+    """Daily means of one station's cleaned hours, or nothing if its monitor looks broken."""
+    per = collections.defaultdict(list)
+    for k, v in hours.items():
+        per[k[:10]].append(v)
+    day_means = plausible({d: statistics.fmean(v) for d, v in per.items() if len(v) >= 16 and d <= last})
+    # a monitor that hardly moves all year is broken, however small its hourly wobble
+    if len(day_means) < 2 or statistics.pstdev(day_means.values()) < 0.1 * statistics.fmean(day_means.values()):
+        return {}
+    return day_means
+
+
+def by_month(day_values, span):
+    """Mean per month, or None when a month has too few days to trust."""
+    months = collections.defaultdict(list)
+    for k, v in day_values.items():
+        months[int(k[5:7])].append(v)
+    if len(day_values) < 220 or any(len(months[m]) < (8 if n > 20 else 5) for m, n in span.items()):
+        return None
+    return {m: statistics.fmean(months[m]) for m in span}
+
+
+# Station pages on the site -> OpenAQ location. Faridabad Sector 16A has no 2026 readings in the archive.
+STATION_PAGES = {
+    "delhi-anand-vihar": 235, "delhi-dwarka-sec8": 6931, "delhi-rohini-sec16": 10831, "delhi-ito": 5613,
+    "delhi-ashok-vihar": 8917, "delhi-bawana": 8472, "delhi-mandir-marg": 6358, "delhi-punjabi-bagh": 50,
+    "delhi-rk-puram": 17, "delhi-jahangirpuri": 8235, "delhi-okhla-ph2": 8239, "delhi-sonia-vihar": 8475,
+    "delhi-patparganj": 6960, "delhi-vivek-vihar": 6938, "delhi-wazirpur": 8915, "delhi-jln-stadium": 6957,
+    "delhi-dilshad-garden": 6359, "delhi-burari": 5541, "noida-sec62": 5616, "noida-sec125": 5598,
+    "noida-sec1": 6980, "gr-noida-kp3": 6978, "gr-noida-kp5": 6986, "gurugram-vikas-sadan": 301,
+    "gurugram-sec51": 10825, "gurugram-teri-gram": 10900, "gurugram-gwal-pahari": 10921,
+    "faridabad-sec30": 10820, "faridabad-sec11": 10908, "ghaziabad-vasundhara": 5665,
+    "ghaziabad-indirapuram": 6924, "ghaziabad-sanjay-nagar": 10919, "ghaziabad-loni": 7005,
+}
+NCR = re.compile(r"Delhi|Noida|Gurugram|Faridabad|Ghaziabad")
+WINTER = ("01", "02", "11", "12")
+# Smog rises and falls together across the region (typical station: 0.94). Below this a monitor is telling another story.
+IN_STEP = 0.75
+
+
+def in_step(days, region):
+    """Correlation of a station's daily PM2.5 with the median of all Delhi NCR stations."""
+    shared = [d for d in days if d in region]
+    return statistics.correlation([days[d] for d in shared], [region[d] for d in shared]) if len(shared) > 30 else 0
+
+
+def build_stations(src, last):
+    """Same rules as `build`, one station at a time. Stations out of step with the region get no rank."""
+    locs, hours = json.load(open(f"{src}/locs.json")), json.load(open(f"{src}/hours.json"))
+    start, end = dt.date(YEAR, 1, 1), dt.date.fromisoformat(last)
+    total = (end - start).days + 1
+    span = collections.Counter((start + dt.timedelta(n)).month for n in range(total))
+    page = {str(v): k for k, v in STATION_PAGES.items()}
+    cleaned = {i: clean(h) for i, h in hours.items()
+               if i in locs and NCR.search(locs[i]["name"]) and AGENCY.search(locs[i]["name"].strip())}
+    daily = {i: station_days(h, last) for i, h in cleaned.items()}
+    by_date = collections.defaultdict(list)
+    for d in daily.values():
+        for k, v in d.items():
+            by_date[k].append(v)
+    region = {k: statistics.median(v) for k, v in by_date.items() if len(v) >= 10}
+    found = []
+    for i, d in daily.items():
+        mean = by_month(d, span)
+        if not mean:
+            if i in page:
+                print("too few readings:", page[i], len(d), "days")
+            continue
+        # winter hours only from days that count, so every hour rests on the same days
+        clock = collections.defaultdict(list)
+        for k, v in cleaned[i].items():
+            if k[5:7] in WINTER and k[:10] in d:
+                clock[int(k[11:])].append(v)
+        worst, best = max(d, key=d.get), min(d, key=d.get)
+        found.append((sum(mean[m] * n for m, n in span.items()) / total, in_step(d, region) >= IN_STEP, dict(
+            id=page.get(i), days=len(d), over=sum(v > 60 for v in d.values()),
+            worst=[worst, round(d[worst])], best=[best, round(d[best])],
+            months=[round(mean[m]) for m in sorted(span)],
+            winterHours=[round(statistics.fmean(clock[n])) for n in range(24)],
+        )))
+    ranked = sorted((avg for avg, agrees, _ in found if agrees), reverse=True)
+    out = [dict(f, avg=round(avg, 1), rank=ranked.index(avg) + 1 if agrees else None)
+           for avg, agrees, f in sorted(found, key=lambda f: -f[0]) if f["id"]]
+    meta = dict(year=YEAR, start=start.isoformat(), end=last, totalDays=total, ranked=len(ranked))
+    path = f"{ROOT}/station-year-{YEAR}.json"
+    with open(path, "w") as f:
+        f.write('{"meta":' + json.dumps(meta) + ',"stations":[\n' + ",\n".join(json.dumps(s, separators=(",", ":")) for s in out) + "\n]}\n")
+    print(len(out), "station pages written, ranked among", len(ranked))
+
+
 def build(src, last):
     locs, hours = json.load(open(f"{src}/locs.json")), json.load(open(f"{src}/hours.json"))
     by_name = collections.defaultdict(list)
@@ -198,12 +289,8 @@ def build(src, last):
         c = city_of(locs[i], by_name) if i in locs and AGENCY.search(locs[i]["name"].strip()) else None
         if not c or not h:
             continue
-        per = collections.defaultdict(list)
-        for k, v in clean(h).items():
-            per[k[:10]].append(v)
-        day_means = plausible({d: statistics.fmean(v) for d, v in per.items() if len(v) >= 16 and d <= last})
-        # a monitor that hardly moves all year is broken, however small its hourly wobble
-        if len(day_means) < 2 or statistics.pstdev(day_means.values()) < 0.1 * statistics.fmean(day_means.values()):
+        day_means = station_days(clean(h), last)
+        if not day_means:
             continue
         for d, v in day_means.items():
             days[c][d].append(v)
@@ -212,12 +299,9 @@ def build(src, last):
     cities = []
     for c, by_day in days.items():
         d = {k: statistics.fmean(v) for k, v in by_day.items()}
-        months = collections.defaultdict(list)
-        for k, v in d.items():
-            months[int(k[5:7])].append(v)
-        if len(d) < 220 or any(len(months[m]) < (8 if n > 20 else 5) for m, n in span.items()):
+        mean = by_month(d, span)
+        if not mean:
             continue
-        mean = {m: statistics.fmean(months[m]) for m in span}
         avg = sum(mean[m] * n for m, n in span.items()) / total
         worst, best = max(d, key=d.get), min(d, key=d.get)
         cities.append(dict(
@@ -239,3 +323,4 @@ if __name__ == "__main__":
         asyncio.run(download(sys.argv[2]))
     else:
         build(sys.argv[2], sys.argv[3])
+        build_stations(sys.argv[2], sys.argv[3])
