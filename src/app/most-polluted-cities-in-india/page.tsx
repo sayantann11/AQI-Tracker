@@ -7,7 +7,7 @@ import { getIndiaRanking } from '@/lib/server/cities';
 import { rankStates, type IndiaCityRow } from '@/lib/aqi/india-ranking';
 import { getSiteUrl } from '@/lib/site';
 
-/** Rendered per request so the ranking always uses the current feed window. */
+/** Rendered per request so the ranking always uses the newest copy of the feed. */
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 

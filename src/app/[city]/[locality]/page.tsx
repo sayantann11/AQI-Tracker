@@ -6,7 +6,7 @@ import { shareQuery } from '@/lib/places';
 import { getSiteUrl } from '@/lib/site';
 import { otherAreaHasNoStation } from '@/lib/server/area-live';
 
-/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+/** Rendered per request from the newest copy of the feed, never an old saved page. */
 export const dynamic = 'force-dynamic';
 
 interface Props {

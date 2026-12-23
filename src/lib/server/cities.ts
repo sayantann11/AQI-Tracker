@@ -1,15 +1,13 @@
 import 'server-only';
-import { unstable_cache } from 'next/cache';
 import type { PollutantId, StationMeasurement } from '@/types/aqi';
-import { CPCBProvider } from '../providers/cpcb';
+import { CPCBProvider, rejudge } from '../providers/cpcb';
 import { OTHER_CITY_BY_KEY, feedCityKey, type OtherCity } from '../fixtures/other-cities';
 import { getAQICategory } from '../aqi/category';
 import { POLLUTANT_META } from '../aqi/compact';
 import { summarizeStations, type BoardSummary } from '../aqi/board';
 import { rankCities, type CityIdentity, type IndiaCityRow } from '../aqi/india-ranking';
 import { CITY_CENTERS } from '../places';
-import { lastGoodCopy, rejudge } from './last-good';
-import { feedWindow } from '../aqi/feed-window';
+import { IncompleteRead, liveCopy } from './live-copy';
 
 /** Cached without the fixed text and the pollutants a station lacks: Next refuses cache entries over 2 MB. */
 type SlimStation = Omit<StationMeasurement, 'category' | 'pollutants'> & { pollutants: Partial<StationMeasurement['pollutants']> };
@@ -30,47 +28,17 @@ const expand = (s: SlimStation): StationMeasurement => ({
   ) as StationMeasurement['pollutants'],
 });
 
-/** Thrown so a feed read that lost some pages is used once but never cached as "all of India". */
-class PartialFeedError extends Error {
-  readonly #stations: StationMeasurement[];
-  constructor(stations: StationMeasurement[]) {
-    super('PARTIAL_FEED');
-    this.#stations = stations; // private, so logging the error doesn't print every station
-  }
-  get stations() {
-    return this.#stations;
-  }
-}
+/** Every CPCB station in India under the feed's own city names. Throws when empty so an empty result is never stored. */
+const readBoard = liveCopy('india-board-v2', async (): Promise<SlimStation[]> => {
+  const { stations, complete } = await new CPCBProvider().fetchAllIndiaStations();
+  if (stations.length === 0) throw new Error('NO_CITY_DATA');
+  if (!complete) throw new IncompleteRead(stations.map(slim));
+  return stations.map(slim);
+});
 
-/**
- * Every CPCB station in India under the feed's own city names, cached once per 10-minute feed
- * window (see feedWindow). Throws when empty so an empty result is never cached.
- */
-const getBoardCached = unstable_cache(
-  async (_window: string): Promise<SlimStation[]> => {
-    const provider = new CPCBProvider();
-    if (!provider.isConfigured()) throw new Error('NO_API_KEY');
-    const { stations, complete } = await provider.fetchAllIndiaStations();
-    if (stations.length === 0) throw new Error('NO_CITY_DATA');
-    if (!complete) throw new PartialFeedError(stations);
-    return stations.map(slim);
-  },
-  ['india-board-v1'],
-  { revalidate: 1800 }
-);
-
-const lastGoodBoard = lastGoodCopy(getBoardCached, 'india-board-last-good-v1');
-
-async function allStations(): Promise<StationMeasurement[] | null> {
-  try {
-    const board = await getBoardCached(feedWindow());
-    await lastGoodBoard.save();
-    return board.map(expand);
-  } catch (e) {
-    const saved = await lastGoodBoard.read();
-    if (saved) return saved.map(expand).map((s) => rejudge(s));
-    return e instanceof PartialFeedError ? e.stations : null;
-  }
+async function allStations(maxAgeMs?: number): Promise<StationMeasurement[] | null> {
+  const board = await readBoard(maxAgeMs);
+  return board && board.value.map((s) => rejudge(expand(s)));
 }
 
 export const cityKeyOf = (s: StationMeasurement): string | undefined => feedCityKey(s.city, s.state);
@@ -83,8 +51,8 @@ export interface CityBoard {
 }
 
 /** Stations and summary for one city, or null when the feed has nothing for it right now. */
-export async function getCityBoard(city: OtherCity): Promise<CityBoard | null> {
-  const all = await allStations();
+export async function getCityBoard(city: OtherCity, maxAgeMs?: number): Promise<CityBoard | null> {
+  const all = await allStations(maxAgeMs);
   if (!all) return null;
   const stations = all
     .filter((s) => cityKeyOf(s) === city.key)
@@ -94,10 +62,9 @@ export async function getCityBoard(city: OtherCity): Promise<CityBoard | null> {
 }
 
 /** Every station in India (used for location lookups, area estimates and rankings). */
-export async function getOtherStations(): Promise<StationMeasurement[]> {
-  return (await allStations()) ?? [];
+export async function getOtherStations(maxAgeMs?: number): Promise<StationMeasurement[]> {
+  return (await allStations(maxAgeMs)) ?? [];
 }
-
 
 const NCR_IDENTITY: Record<string, CityIdentity> = Object.fromEntries(
   Object.entries(CITY_CENTERS).map(([key, c]) => [

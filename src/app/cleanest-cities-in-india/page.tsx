@@ -7,7 +7,7 @@ import { getIndiaRanking } from '@/lib/server/cities';
 import { getSiteUrl } from '@/lib/site';
 import { YEAR_CITIES, YEAR_META, longDate, pmColor, type YearCity } from '@/lib/year-in-air';
 
-/** Rendered per request so "right now" uses the current feed window. */
+/** Rendered per request so "right now" uses the newest copy of the feed. */
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 

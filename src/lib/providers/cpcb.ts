@@ -10,7 +10,6 @@ import { aggregateSubIndices, concentrationFromSubIndex } from '../aqi/calculato
 import { getAQICategory } from '../aqi/category';
 import { CPCBRecordFixture } from '../fixtures/cpcb-sample';
 import { calculateDistanceKm } from '../utils/geo';
-import { feedWindow } from '../aqi/feed-window';
 
 export const CPCB_ATTRIBUTION: ProviderAttribution = {
   dataset: 'Real time Air Quality Index from various locations',
@@ -71,6 +70,13 @@ export function getFreshnessStatus(date: Date, now: Date = new Date()): DataFres
 export function isMeasurementStale(date: Date, now: Date = new Date()): boolean {
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
   return now.getTime() - date.getTime() > TWO_HOURS_MS;
+}
+
+/** Freshness is worked out when the feed is read, so a copy read earlier has to be judged again. */
+export function rejudge(s: StationMeasurement, now = new Date()): StationMeasurement {
+  if (s.freshnessStatus === 'unavailable') return s;
+  const t = new Date(s.lastUpdated);
+  return { ...s, isStale: isMeasurementStale(t, now), freshnessStatus: getFreshnessStatus(t, now) };
 }
 
 /**
@@ -155,17 +161,6 @@ export function filterLocatedRecords(records: CPCBRecordFixture[]): CPCBRecordFi
   );
 }
 
-/** Rows for the given cities (feed city name, case-insensitive). Rows without usable coordinates are dropped so a station is never placed in the wrong city. */
-export function filterCityRecords(records: CPCBRecordFixture[], cityNames: string[]): CPCBRecordFixture[] {
-  const wanted = new Set(cityNames.map((c) => c.trim().toLowerCase()));
-  return records.filter((record) => {
-    if (!record.station || !wanted.has((record.city || '').trim().toLowerCase())) return false;
-    const la = parseFloat(String(record.latitude));
-    const lo = parseFloat(String(record.longitude));
-    return Number.isFinite(la) && Number.isFinite(lo) && la !== 0 && lo !== 0;
-  });
-}
-
 const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** "Bandra Kurla Complex, Mumbai - MPCB" -> "Bandra Kurla Complex" */
@@ -233,6 +228,16 @@ export function assignRegistry(feed: Map<string, FeedStation>): Map<string, Stat
 const RATE_LIMIT_PAUSE_MS = 60_000;
 let pausedUntil = 0;
 
+interface FeedRead {
+  records: CPCBRecordFixture[];
+  /** False when a page of the feed failed */
+  complete: boolean;
+}
+
+/** The Delhi NCR board and the national list are read at about the same moment, so they share one download. */
+const SHARE_READ_MS = 60_000;
+let lastRead: { key: string; at: number; read: Promise<FeedRead> } | null = null;
+
 export class CPCBProvider implements AQIDataProvider {
   readonly id = 'cpcb';
   readonly name = 'CPCB Official (data.gov.in)';
@@ -248,43 +253,43 @@ export class CPCBProvider implements AQIDataProvider {
     return Boolean(this.apiKey && this.apiKey.trim().length > 0);
   }
 
-  /**
-   * The whole national feed, paged. Every caller in the same feed window uses the same request, so
-   * Next's data cache serves later callers (other cities, the NCR board) without another upstream request.
-   */
-  private async fetchAllRecords(): Promise<CPCBRecordFixture[]> {
-    return (await this.fetchRecordPages()).records;
-  }
-
-  private async fetchRecordPages(): Promise<{ records: CPCBRecordFixture[]; complete: boolean }> {
+  /** The whole national feed. Everyone who asks within a minute gets the same download. */
+  private readFeed(): Promise<FeedRead> {
     if (!this.isConfigured()) {
-      throw new Error(
-        'CPCBProvider: DATA_GOV_IN_API_KEY is not configured. Register at data.gov.in to obtain a free API key.'
+      return Promise.reject(
+        new Error('CPCBProvider: DATA_GOV_IN_API_KEY is not configured. Register at data.gov.in to obtain a free API key.')
       );
     }
+    const key = this.apiKey!;
+    if (lastRead?.key === key && Date.now() - lastRead.at < SHARE_READ_MS) return lastRead.read;
+    const mine = { key, at: Date.now(), read: this.downloadFeed() };
+    lastRead = mine;
+    const forget = () => {
+      if (lastRead === mine) lastRead = null;
+    };
+    mine.read.then((r) => r.complete || forget(), forget);
+    return mine.read;
+  }
 
+  /** National, about 3 to 4 thousand rows. Asks for all of them, and pages on if the API sends fewer. */
+  private async downloadFeed(): Promise<FeedRead> {
     if (Date.now() < pausedUntil) throw new Error('CPCB API error: paused after HTTP 429');
-
-    // The feed is national (~3-4k rows). Page through it so no station is silently cut off.
-    const PAGE = 1000;
     const records: CPCBRecordFixture[] = [];
-    for (let offset = 0; offset < 8000; offset += PAGE) {
+    let limit = 5000;
+    for (let page = 0; page < 8; page++) {
       const url = new URL(DATA_GOV_IN_ENDPOINT);
       url.searchParams.set('api-key', this.apiKey!);
       url.searchParams.set('format', 'json');
-      url.searchParams.set('limit', String(PAGE));
-      url.searchParams.set('offset', String(offset));
+      url.searchParams.set('limit', String(limit));
+      url.searchParams.set('offset', String(records.length));
 
       let response: Response | null = null;
       let lastErr: unknown = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           response = await fetch(url.toString(), {
-            // The window header is part of Next's data-cache key: callers in the same 10-minute window
-            // share one download, and a new window always downloads the live feed. revalidate is longer
-            // than a window, so a cached copy is never served stale inside its own window.
-            headers: { Accept: 'application/json', 'User-Agent': 'AirScope-India/1.0', 'X-Feed-Window': feedWindow() },
-            next: { revalidate: 1800 },
+            headers: { Accept: 'application/json', 'User-Agent': 'AirScope-India/1.0' },
+            cache: 'no-store',
             signal: AbortSignal.timeout(45000),
           });
           if (response.ok) break;
@@ -292,7 +297,9 @@ export class CPCBProvider implements AQIDataProvider {
           if (response.status === 429) {
             // The limit is per second as well as per minute: one short wait is often enough
             if (attempt > 0) pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
-          } else if (response.status < 500) break; // other 4xx: no point retrying
+          } else if (response.status < 500) {
+            url.searchParams.set('limit', String((limit = 1000))); // in case the page size was refused
+          }
         } catch (e) {
           lastErr = e;
         }
@@ -304,27 +311,28 @@ export class CPCBProvider implements AQIDataProvider {
         throw new Error(`CPCB API error: ${(lastErr as Error)?.message || 'fetch failed'}`);
       }
       const data = await response.json();
-      const page: CPCBRecordFixture[] = data.records || [];
-      records.push(...page);
-      const total = Number(data.total ?? data.count ?? 0);
-      if (page.length < PAGE || (total && records.length >= total)) break;
+      const rows: CPCBRecordFixture[] = data.records || [];
+      records.push(...rows);
+      const total = Number(data.total ?? 0);
+      if (rows.length === 0 || (total ? records.length >= total : rows.length < limit)) break;
     }
     return { records, complete: true };
   }
 
   async fetchStations(): Promise<StationMeasurement[]> {
-    return this.normalizeRecords(filterNCRRecords(await this.fetchAllRecords()));
+    return (await this.fetchNCRStations()).stations;
   }
 
-  /** Every station in India, under the feed's own city names. `complete` is false when a page of the feed failed. */
+  /** Delhi NCR stations, matched to the site's own list. `complete` is false when a page of the feed failed. */
+  async fetchNCRStations(): Promise<{ stations: StationMeasurement[]; complete: boolean }> {
+    const { records, complete } = await this.readFeed();
+    return { stations: this.normalizeRecords(filterNCRRecords(records)), complete };
+  }
+
+  /** Every station in India, under the feed's own city names. */
   async fetchAllIndiaStations(): Promise<{ stations: StationMeasurement[]; complete: boolean }> {
-    const { records, complete } = await this.fetchRecordPages();
+    const { records, complete } = await this.readFeed();
     return { stations: this.normalizeRecords(filterLocatedRecords(records), { matchRegistry: false }), complete };
-  }
-
-  /** Stations of other cities, picked by the feed's own city name. Never matched to the NCR registry. */
-  async fetchCityStations(cityNames: string[]): Promise<StationMeasurement[]> {
-    return this.normalizeRecords(filterCityRecords(await this.fetchAllRecords(), cityNames), { matchRegistry: false });
   }
 
   /**

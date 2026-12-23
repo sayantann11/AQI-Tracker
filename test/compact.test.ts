@@ -30,7 +30,6 @@ const sample = {
   success: true,
   timestamp: '2026-12-14T05:40:00Z',
   source: 'CPCB',
-  cached: false,
   stations: [station('a', 331), station('b', null)],
   cities: [
     {

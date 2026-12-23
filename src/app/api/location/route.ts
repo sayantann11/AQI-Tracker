@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AQIDataManager } from '@/lib/providers/manager';
 import { isInNCR } from '@/lib/providers/cpcb';
 import { getOtherStations } from '@/lib/server/cities';
+import { getLatestData } from '@/lib/server/live';
+import { REFRESH_AFTER_MS } from '@/lib/aqi/freshness';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -23,8 +25,10 @@ export async function GET(request: NextRequest) {
   }
   try {
     // Outside Delhi NCR the nearest station comes from the national feed.
-    const national = isInNCR(lat, lng) ? undefined : await getOtherStations();
-    const result = await new AQIDataManager().getAQIForLocation(lat, lng, name, city, national);
+    const stations = isInNCR(lat, lng)
+      ? (await getLatestData(REFRESH_AFTER_MS))?.stations ?? []
+      : await getOtherStations(REFRESH_AFTER_MS);
+    const result = await new AQIDataManager().getAQIForLocation(lat, lng, name, city, stations);
     return NextResponse.json({ success: true, ...result }, { headers: { 'Cache-Control': 'public, s-maxage=300' } });
   } catch (e: any) {
     return NextResponse.json({ success: false, error: 'NO_DATA' }, { status: 502 });

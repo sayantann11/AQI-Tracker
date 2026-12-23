@@ -1,7 +1,7 @@
 import 'server-only';
-import { unstable_cache } from 'next/cache';
 import type { AQIApiResponse, AQICategoryInfo, StationMeasurement } from '@/types/aqi';
-import { AQIDataManager } from '../providers/manager';
+import { AQIDataManager, summarizeCities } from '../providers/manager';
+import { rejudge } from '../providers/cpcb';
 import { estimateFromNeighbors } from '../aqi/neighbors';
 import { getAQICategory } from '../aqi/category';
 import { fetchHourlyPm25 } from '../providers/forecast';
@@ -9,9 +9,8 @@ import type { HourlyPoint } from '../aqi/exposure';
 import { CITY_CENTERS, findStation, findPlace } from '../places';
 import { getCityBoard, getOtherStations } from './cities';
 import { OTHER_CITY_BY_KEY, findOtherArea, type OtherCity, type OtherArea } from '../fixtures/other-cities';
-import { lastGoodCopy, rejudge } from './last-good';
+import { IncompleteRead, liveCopy } from './live-copy';
 import { isActive } from '../aqi/board';
-import { feedWindow } from '../aqi/feed-window';
 
 /** What a server-rendered page needs to show the live number and the viral widgets. */
 export interface AQISnapshot {
@@ -23,68 +22,37 @@ export interface AQISnapshot {
   isEstimate: boolean;
   /** e.g. "Official DPCC station reading" or "Estimated from 3 nearby stations" */
   basis: string;
+  /** Time of the reading */
   updated: string;
+  /** When the feed was read; the browser asks for a newer copy once this is a few minutes old */
+  fetchedAt: string;
   lat: number;
   lng: number;
   forecast: HourlyPoint[];
 }
 
+const readLatest = liveCopy('aqi-latest-v3', async (): Promise<AQIApiResponse> => {
+  const data = await new AQIDataManager().getLatestAQI();
+  // Estimates alone, or part of the stations, are better than an empty page but must not replace a full copy.
+  if (!data.success || !data.complete) throw new IncompleteRead(data);
+  return data;
+});
+
 /**
- * Latest merged AQI data, cached once per 10-minute feed window (the window is part of the cache key).
- * revalidate is longer than a window, so an entry is never served stale inside its own window, and the
- * first request of a new window reads the live feed. Throws when there is no live data so an empty
- * result is never cached.
+ * Delhi NCR stations and city averages from the newest copy of the feed (see liveCopy). How fresh each reading is gets
+ * judged at the time of the request, so old readings say that they are old. Null when nothing could be read.
  */
-const getLatestCached = unstable_cache(
-  async (_window: string): Promise<AQIApiResponse> => {
-    const data = await new AQIDataManager().getLatestAQI(false, true);
-    const measured = data.stations.filter((s) => s.aqi !== null && !s.isEstimate);
-    if (!data.success || measured.length === 0) throw new Error('NO_LIVE_DATA');
-    return data;
-  },
-  ['aqi-latest-v2'],
-  { revalidate: 1800 }
-);
-
-/** A page waits this long for the feed before falling back (CPCB can be slow). */
-const LIVE_TIMEOUT_MS = 9000;
-const sharedLastGood = lastGoodCopy(getLatestCached, 'aqi-latest-last-good-v1');
-/** Last good data in this server instance; the shared copy covers instances that have none yet. */
-let lastGood: AQIApiResponse | null = null;
-
-/** Older data for when the live read failed. Freshness is judged again, so old readings say they are old. */
-async function fallbackData(): Promise<AQIApiResponse | null> {
-  const data = lastGood ?? (await sharedLastGood.read());
-  return data && { ...data, stations: data.stations.map((s) => rejudge(s)) };
+export async function getLatestData(maxAgeMs?: number): Promise<AQIApiResponse | null> {
+  const copy = await readLatest(maxAgeMs);
+  if (!copy) return null;
+  const stations = copy.value.stations.map((s) => rejudge(s));
+  return { ...copy.value, stations, cities: summarizeCities(stations) };
 }
-
-/** Latest data for the current feed window, or the last good data when the feed is slow or down. */
-export async function getLatestData(): Promise<AQIApiResponse | null> {
-  const fresh = getLatestCached(feedWindow()).then(async (d) => {
-    lastGood = d;
-    await sharedLastGood.save();
-    return d;
-  });
-  fresh.catch(() => undefined); // a late failure after the timeout must not be unhandled
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), LIVE_TIMEOUT_MS);
-  });
-  try {
-    return (await Promise.race([fresh, timeout])) ?? (await fallbackData());
-  } catch {
-    return fallbackData();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-const latest = getLatestData;
 
 const pm25Of = (s: StationMeasurement) => s.pollutants?.pm25?.value ?? null;
 
-export async function getStationSnapshot(stationId: string): Promise<AQISnapshot | null> {
-  const data = await latest();
+async function getStationSnapshot(stationId: string, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  const data = await getLatestData(maxAgeMs);
   const s = data?.stations.find((x) => x.id === stationId);
   if (!s || s.aqi === null) return null;
   const forecast = await fetchHourlyPm25(s.latitude, s.longitude);
@@ -95,10 +63,11 @@ export async function getStationSnapshot(stationId: string): Promise<AQISnapshot
     category: s.category,
     pm25: pm25Of(s),
     isEstimate: !!s.isEstimate,
-    basis: s.isEstimate
-      ? 'Station offline right now, estimated from nearby stations'
-      : `Official ${s.agency ?? 'CPCB'} station reading`,
+    basis: !s.isEstimate
+      ? `Official ${s.agency ?? 'CPCB'} station reading`
+      : `Station offline right now, estimated from ${s.source.startsWith('Copernicus') ? 'the CAMS weather model' : 'nearby stations'}`,
     updated: s.lastUpdated,
+    fetchedAt: data!.timestamp,
     lat: s.latitude,
     lng: s.longitude,
     forecast,
@@ -106,8 +75,8 @@ export async function getStationSnapshot(stationId: string): Promise<AQISnapshot
 }
 
 /** Localities without a station: distance-weighted estimate from up to 3 live stations within 15 km. */
-export async function getPointSnapshot(name: string, city: string, lat: number, lng: number): Promise<AQISnapshot | null> {
-  const data = await latest();
+async function getPointSnapshot(name: string, city: string, lat: number, lng: number, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  const data = await getLatestData(maxAgeMs);
   if (!data) return null;
   const real = data.stations.filter((s) => s.aqi !== null && !s.isEstimate && s.freshnessStatus !== 'stale');
   const est = estimateFromNeighbors({ id: `est-${name}`, name, city, state: 'India', latitude: lat, longitude: lng }, real);
@@ -122,6 +91,7 @@ export async function getPointSnapshot(name: string, city: string, lat: number, 
     isEstimate: true,
     basis: 'No station here, estimated from the nearest official stations',
     updated: est.lastUpdated,
+    fetchedAt: data.timestamp,
     lat,
     lng,
     forecast,
@@ -129,8 +99,8 @@ export async function getPointSnapshot(name: string, city: string, lat: number, 
 }
 
 /** City average of fresh, measured stations (same rule as the rest of the site). */
-export async function getCitySnapshot(city: string, lat: number, lng: number): Promise<AQISnapshot | null> {
-  const data = await latest();
+async function getCitySnapshot(city: string, lat: number, lng: number, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  const data = await getLatestData(maxAgeMs);
   const c = data?.cities.find((x) => x.city.toLowerCase() === city.toLowerCase());
   if (!c || c.avgAqi === null) return null;
   const active = data!.stations.filter(
@@ -147,6 +117,7 @@ export async function getCitySnapshot(city: string, lat: number, lng: number): P
     isEstimate: false,
     basis: `Average of ${c.activeStationCount} reporting official stations`,
     updated: c.lastUpdated,
+    fetchedAt: data!.timestamp,
     lat,
     lng,
     forecast,
@@ -154,8 +125,8 @@ export async function getCitySnapshot(city: string, lat: number, lng: number): P
 }
 
 /** City average for a city outside NCR, from the live CPCB feed. */
-async function getOtherCitySnapshot(city: OtherCity): Promise<AQISnapshot | null> {
-  const board = await getCityBoard(city);
+async function getOtherCitySnapshot(city: OtherCity, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  const board = await getCityBoard(city, maxAgeMs);
   if (!board || board.summary.avgAqi === null || !board.summary.lastUpdated) return null;
   const { summary } = board;
   const forecast = await fetchHourlyPm25(city.latitude, city.longitude);
@@ -168,14 +139,15 @@ async function getOtherCitySnapshot(city: OtherCity): Promise<AQISnapshot | null
     isEstimate: false,
     basis: `Average of ${summary.activeStationCount} reporting official stations`,
     updated: summary.lastUpdated!,
+    fetchedAt: board.stations[0].fetchedAt,
     lat: city.latitude,
     lng: city.longitude,
     forecast,
   };
 }
 
-async function getOtherStationSnapshot(stationId: string): Promise<AQISnapshot | null> {
-  const s = (await getOtherStations()).find((x) => x.id === stationId);
+async function getOtherStationSnapshot(stationId: string, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  const s = (await getOtherStations(maxAgeMs)).find((x) => x.id === stationId);
   if (!s || s.aqi === null) return null;
   const forecast = await fetchHourlyPm25(s.latitude, s.longitude);
   return {
@@ -187,6 +159,7 @@ async function getOtherStationSnapshot(stationId: string): Promise<AQISnapshot |
     isEstimate: false,
     basis: `Official ${s.agency ?? 'CPCB'} station reading`,
     updated: s.lastUpdated,
+    fetchedAt: s.fetchedAt,
     lat: s.latitude,
     lng: s.longitude,
     forecast,
@@ -194,8 +167,8 @@ async function getOtherStationSnapshot(stationId: string): Promise<AQISnapshot |
 }
 
 /** Area without a station in a city outside NCR: distance-weighted estimate from live stations within 15 km. */
-async function getOtherAreaSnapshot(city: OtherCity, area: OtherArea): Promise<AQISnapshot | null> {
-  const real = (await getOtherStations()).filter(isActive);
+async function getOtherAreaSnapshot(city: OtherCity, area: OtherArea, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  const real = (await getOtherStations(maxAgeMs)).filter(isActive);
   const est = estimateFromNeighbors(
     { id: `est-${area.name}`, name: area.name, city: city.name, state: city.state, latitude: area.latitude, longitude: area.longitude },
     real
@@ -211,25 +184,26 @@ async function getOtherAreaSnapshot(city: OtherCity, area: OtherArea): Promise<A
     isEstimate: true,
     basis: 'No station here, estimated from the nearest official stations',
     updated: est.lastUpdated,
+    fetchedAt: real[0].fetchedAt,
     lat: area.latitude,
     lng: area.longitude,
     forecast,
   };
 }
 
-/** Resolve a share target (from /api/card) to a snapshot. Unknown ids return null. */
-export async function getSnapshotForTarget(kind: string, id: string): Promise<AQISnapshot | null> {
-  if (kind === 'station') return findStation(id) ? getStationSnapshot(id) : getOtherStationSnapshot(id);
+/** Resolve a share target (from /api/card) to a snapshot no older than `maxAgeMs`. Unknown ids return null. */
+export async function getSnapshotForTarget(kind: string, id: string, maxAgeMs?: number): Promise<AQISnapshot | null> {
+  if (kind === 'station') return findStation(id) ? getStationSnapshot(id, maxAgeMs) : getOtherStationSnapshot(id, maxAgeMs);
   if (kind === 'city') {
-    if (OTHER_CITY_BY_KEY[id]) return getOtherCitySnapshot(OTHER_CITY_BY_KEY[id]);
+    if (OTHER_CITY_BY_KEY[id]) return getOtherCitySnapshot(OTHER_CITY_BY_KEY[id], maxAgeMs);
     const c = CITY_CENTERS[id];
-    return c ? getCitySnapshot(c.name, c.lat, c.lng) : null;
+    return c ? getCitySnapshot(c.name, c.lat, c.lng, maxAgeMs) : null;
   }
   if (kind === 'place') {
     const p = findPlace(id);
-    if (p) return getPointSnapshot(p.name, p.city, p.latitude, p.longitude);
+    if (p) return getPointSnapshot(p.name, p.city, p.latitude, p.longitude, maxAgeMs);
     const o = findOtherArea(id);
-    return o ? getOtherAreaSnapshot(o.city, o.area) : null;
+    return o ? getOtherAreaSnapshot(o.city, o.area, maxAgeMs) : null;
   }
   return null;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { isSnapshotStale } from '@/lib/aqi/freshness';
+import { isCopyOld } from '@/lib/aqi/freshness';
 
 export interface EmbedData {
   name: string;
@@ -11,6 +11,8 @@ export interface EmbedData {
   pm25: number | null;
   isEstimate: boolean;
   updated: string;
+  /** When the feed was read */
+  fetchedAt: string;
 }
 
 interface Props {
@@ -33,7 +35,7 @@ export function EmbedCard({ kind, id, href, initial }: Props) {
   }, []);
 
   useEffect(() => {
-    if (initial && !isSnapshotStale(initial.updated)) return;
+    if (initial && !isCopyOld(initial.fetchedAt)) return;
     let cancelled = false;
     fetch(`/api/snapshot?k=${kind}&id=${encodeURIComponent(id)}&t=${Math.floor(Date.now() / 300000)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -48,6 +50,7 @@ export function EmbedCard({ kind, id, href, initial }: Props) {
           pm25: s.pm25,
           isEstimate: s.isEstimate,
           updated: s.updated,
+          fetchedAt: s.fetchedAt,
         });
       })
       .catch(() => {});
