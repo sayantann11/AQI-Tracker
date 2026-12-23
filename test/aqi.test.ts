@@ -5,7 +5,6 @@ import {
   parseCPCBDate,
   isMeasurementStale,
   normalizePollutantId,
-  matchStationMetadata,
   getFreshnessStatus,
   CPCBProvider,
 } from '../src/lib/providers/cpcb';
@@ -225,42 +224,6 @@ describe('All Criteria Pollutants Sub-Index Calculation', () => {
     // NH3: 0-200 -> 0-50, 201-400 -> 51-100
     expect(calculateSubIndex('nh3', 100)).toBe(25);
     expect(calculateSubIndex('nh3', 300)).toBe(75);
-  });
-});
-
-describe('Station Metadata Fuzzy Matching Layer', () => {
-  it('accurately resolves real-world CPCB CAAQMS feed strings', () => {
-    // Anand Vihar with agency suffix
-    const av = matchStationMetadata('Anand Vihar, Delhi - DPCC', 'Delhi');
-    expect(av).not.toBeNull();
-    expect(av?.slug).toBe('anand-vihar');
-    expect(av?.agency).toBe('DPCC');
-
-    // Sector-62 Noida
-    const n62 = matchStationMetadata('Sector-62, Noida - IITM', 'Noida');
-    expect(n62).not.toBeNull();
-    expect(n62?.slug).toBe('noida-sector-62');
-
-    // Burari Crossing
-    const burari = matchStationMetadata('Burari Crossing, Delhi - IITM', 'Delhi');
-    expect(burari).not.toBeNull();
-    expect(burari?.slug).toBe('burari');
-
-    // Punjabi Bagh
-    const pb = matchStationMetadata('Punjabi Bagh, Delhi - DPCC', 'Delhi');
-    expect(pb).not.toBeNull();
-    expect(pb?.slug).toBe('punjabi-bagh');
-    // Ensure coordinates are not inverted (Punjabi Bagh is ~28.6740, 77.1310)
-    expect(pb?.latitude).toBeCloseTo(28.6740, 3);
-    expect(pb?.longitude).toBeCloseTo(77.1310, 3);
-
-    // R.K. Puram
-    const rkp = matchStationMetadata('R K Puram, Delhi - DPCC', 'Delhi');
-    expect(rkp).not.toBeNull();
-    expect(rkp?.slug).toBe('rk-puram');
-    // Ensure coordinates are not inverted (R.K. Puram is ~28.5633, 77.1869)
-    expect(rkp?.latitude).toBeCloseTo(28.5633, 3);
-    expect(rkp?.longitude).toBeCloseTo(77.1869, 3);
   });
 });
 
@@ -621,9 +584,10 @@ describe('Station naming and matching', () => {
     expect(stateForCity('Baghpat')).toBe('Uttar Pradesh');
     expect(inferCity(null, 28.4067, 77.3178)).toBe('Faridabad');
   });
-  it('does not match a station that is more than 1.2 km away (DTU must not become Rohini Sec-16)', () => {
-    expect(matchStationWithin(28.75005, 77.11126, 1.2)).toBeNull();
+  it('matches a position to its own station and to none that is more than 1.2 km away', () => {
     expect(matchStationWithin(28.7325, 77.1199, 1.2)?.id).toBe('delhi-rohini-sec16');
+    expect(matchStationWithin(28.75005, 77.11126, 1.2)?.id).toBe('station-delhi-dtu');
+    expect(matchStationWithin(28.742, 77.09, 1.2)).toBeNull();
   });
 });
 

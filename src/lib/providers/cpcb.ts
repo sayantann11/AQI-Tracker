@@ -79,59 +79,6 @@ export function rejudge(s: StationMeasurement, now = new Date()): StationMeasure
   return { ...s, isStale: isMeasurementStale(t, now), freshnessStatus: getFreshnessStatus(t, now) };
 }
 
-/**
- * Matches a station string from the CPCB feed to our verified station registry.
- * Uses alphanumeric normalization, numeral standardization (Arabic vs Roman),
- * agency suffix removal, and alias lookup.
- * Does NOT fall back to arbitrary stations to avoid overwriting station identities.
- */
-export function matchStationMetadata(stationName: string, city?: string): StationMetadata | null {
-  if (!stationName) return null;
-
-  const normalizeStr = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/,\s*(delhi|noida|greater noida|gurugram|faridabad|ghaziabad)?[^,]*(dpcc|cpcb|uppcb|hspcb|iitm|imd|bmc|mpcb|wbpcb|kspcb)[^,]*/gi, '')
-      .replace(/phase[- ]?ii\b/g, 'phase2')
-      .replace(/phase[- ]?2\b/g, 'phase2')
-      .replace(/\bsec(tor)?[- ]?(\d+[a-z]?)\b/g, 'sector$2')
-      .replace(/[^a-z0-9]/g, '');
-
-  const normFeed = normalizeStr(stationName);
-
-  for (const station of DELHI_NCR_STATIONS) {
-    const normName = normalizeStr(station.name);
-    const normSlug = normalizeStr(station.slug);
-
-    // Exact or bidirectional substring match
-    if (
-      normFeed === normName ||
-      normFeed.includes(normName) ||
-      normName.includes(normFeed) ||
-      normFeed.includes(normSlug)
-    ) {
-      return station;
-    }
-
-    // Check station aliases
-    if (station.aliases) {
-      for (const alias of station.aliases) {
-        const normAlias = normalizeStr(alias);
-        if (
-          normFeed === normAlias ||
-          normFeed.includes(normAlias) ||
-          normAlias.includes(normFeed)
-        ) {
-          return station;
-        }
-      }
-    }
-  }
-
-  // Do NOT fall back to arbitrary city stations; unmatched stations must retain their own identity
-  return null;
-}
-
 /** Delhi NCR bounding box used to drop the rest of India from the national feed. */
 export function isInNCR(lat?: number, lng?: number): boolean {
   if (lat === undefined || lng === undefined || !Number.isFinite(lat) || !Number.isFinite(lng)) return false;
@@ -140,15 +87,14 @@ export function isInNCR(lat?: number, lng?: number): boolean {
 
 const NCR_CITY_NAMES = ['delhi', 'new delhi', 'noida', 'greater noida', 'gurugram', 'gurgaon', 'faridabad', 'ghaziabad'];
 
-/** Keep only Delhi NCR rows from the national feed (by coordinates, else by city/name). */
+/** Keep only Delhi NCR rows from the national feed (by coordinates, else by city). */
 export function filterNCRRecords(records: CPCBRecordFixture[]): CPCBRecordFixture[] {
   return records.filter((record) => {
     if (!record.station) return false;
     const la = record.latitude ? parseFloat(String(record.latitude)) : NaN;
     const lo = record.longitude ? parseFloat(String(record.longitude)) : NaN;
     if (Number.isFinite(la) && Number.isFinite(lo) && la !== 0 && lo !== 0) return isInNCR(la, lo);
-    const cityOk = NCR_CITY_NAMES.includes((record.city || '').trim().toLowerCase());
-    return cityOk || matchStationMetadata(record.station, record.city) !== null;
+    return NCR_CITY_NAMES.includes((record.city || '').trim().toLowerCase());
   });
 }
 
@@ -184,6 +130,9 @@ function nameKey(name: string, city: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
+/** Who runs the station: "Bandra Kurla Complex, Mumbai - MPCB" -> "MPCB" */
+const feedAgency = (stationName: string): string | undefined => stationName.match(/[-–]\s*([A-Za-z][A-Za-z .]*?)\s*$/)?.[1];
+
 interface FeedStation {
   stationName: string;
   city: string;
@@ -196,21 +145,25 @@ interface FeedStation {
  * nearest match used to hand one station's reading to another ("NSIT Dwarka" to Dwarka Sector 8, "Vasundhara
  * Enclave" in Delhi to Vasundhara in Ghaziabad, and Teri Gram and Gwal Pahari to each other). Only a renamed
  * station standing within 300 m of a registry entry nobody claimed by name is matched by position.
+ * Two agencies can run a station of the same name (Pusa has two), so the name with its agency goes first.
  */
 export function assignRegistry(feed: Map<string, FeedStation>): Map<string, StationMetadata> {
   const out = new Map<string, StationMetadata>();
   const taken = new Set<string>();
-  const claim = (meta: StationMetadata, names: string[]) => {
+  const claim = (meta: StationMetadata, names: string[], sameAgency = false) => {
     const keys = new Set(names.map((n) => nameKey(n, meta.city)));
     for (const [key, f] of feed) {
       if (taken.has(meta.id) || out.has(key) || cityKey(f.city) !== cityKey(meta.city)) continue;
+      if (sameAgency && feedAgency(f.stationName) !== meta.agency) continue;
       if (!keys.has(nameKey(cleanStationName(f.stationName, f.city), f.city))) continue;
       out.set(key, meta);
       taken.add(meta.id);
     }
   };
   // Full names first, so "Burari Crossing" is settled before its short slug "burari" could claim "Burari"
-  for (const meta of DELHI_NCR_STATIONS) claim(meta, [meta.name, ...(meta.aliases ?? [])]);
+  for (const sameAgency of [true, false]) {
+    for (const meta of DELHI_NCR_STATIONS) claim(meta, [meta.name, ...(meta.aliases ?? [])], sameAgency);
+  }
   for (const meta of DELHI_NCR_STATIONS) claim(meta, [meta.slug]);
   for (const [key, f] of feed) {
     if (out.has(key) || !f.latitude || !f.longitude) continue;
@@ -465,10 +418,8 @@ export class CPCBProvider implements AQIDataProvider {
         const slugCity = cleanCity.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         id = `station-${slugCity}-${cleanName}`;
       }
-      const agency =
-        metadata?.agency || stationData.stationName.match(/[-–]\s*([A-Za-z][A-Za-z .]*?)\s*$/)?.[1] || 'CPCB';
+      const agency = feedAgency(stationData.stationName) || metadata?.agency || 'CPCB';
       if (!metadata) {
-        // Two agencies can run stations with the same name (Pusa has an IMD and a DPCC one)
         const base = id;
         if (usedIds.has(id)) id = `${base}-${agency.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
         for (let n = 2; usedIds.has(id); n++) id = `${base}-${n}`;

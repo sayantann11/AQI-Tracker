@@ -202,8 +202,8 @@ export default function LearnIndexPage() {
           <div className="space-y-2 max-w-xl">
             <h2 className="text-xl font-bold text-white">Ready to check live air quality?</h2>
             <p className="text-xs text-gray-300">
-              AirScope tracks continuous readings from 20+ official CAAQMS monitoring stations across Delhi, Noida,
-              Gurugram, Faridabad, and Ghaziabad.
+              AirScope shows hourly readings from official monitors across India, and has a page for every monitor in Delhi, Noida,
+              Greater Noida, Gurugram, Faridabad and Ghaziabad.
             </p>
           </div>
           <Link

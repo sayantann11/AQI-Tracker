@@ -28,7 +28,7 @@ export function oldStationLink(pathname: string, params: URLSearchParams): strin
   const id = pathname === '/' ? params.get('station') : null;
   if (!id) return null;
   const station = DELHI_NCR_STATIONS.find((s) => s.id === id);
-  return (station && stationPath(station)) ?? homeStationHref(id);
+  return station ? stationPath(station) : homeStationHref(id);
 }
 
 export function middleware(req: NextRequest) {

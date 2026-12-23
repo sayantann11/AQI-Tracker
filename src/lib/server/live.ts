@@ -6,6 +6,7 @@ import { estimateFromNeighbors } from '../aqi/neighbors';
 import { getAQICategory } from '../aqi/category';
 import { fetchHourlyPm25 } from '../providers/forecast';
 import type { HourlyPoint } from '../aqi/exposure';
+import { DELHI_NCR_STATIONS } from '../fixtures/delhi-stations';
 import { CITY_CENTERS, findStation, findPlace } from '../places';
 import { getCityBoard, getOtherStations } from './cities';
 import { OTHER_CITY_BY_KEY, findOtherArea, type OtherCity, type OtherArea } from '../fixtures/other-cities';
@@ -203,7 +204,10 @@ export async function getSnapshotForTarget(kind: string, id: string, maxAgeMs?: 
     const p = findPlace(id);
     if (p) return getPointSnapshot(p.name, p.city, p.latitude, p.longitude, maxAgeMs);
     const o = findOtherArea(id);
-    return o ? getOtherAreaSnapshot(o.city, o.area, maxAgeMs) : null;
+    if (o) return getOtherAreaSnapshot(o.city, o.area, maxAgeMs);
+    // Cards and widgets shared before the area got its own monitor, such as Noida Sector 150
+    const s = DELHI_NCR_STATIONS.find((s) => s.slug === id);
+    return s ? getStationSnapshot(s.id, maxAgeMs) : null;
   }
   return null;
 }

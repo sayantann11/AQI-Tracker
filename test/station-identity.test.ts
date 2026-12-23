@@ -17,7 +17,13 @@ const FEED: Array<[station: string, city: string, lat: number, lng: number, sub:
   ['Rohini, Delhi - DPCC', 'Delhi', 28.732528, 77.11992, 376],
   ['Okhla Phase-2, Delhi - DPCC', 'Delhi', 28.530785, 77.271255, 387],
   ['Pusa, Delhi - DPCC', 'Delhi', 28.639645, 77.146262, 331],
-  ['Pusa, Delhi - IMD', 'Delhi', 28.6396, 77.1463, 278],
+  ['Pusa, Delhi - IITM', 'Delhi', 28.6396, 77.1463, 278],
+  ['Anand Vihar, Delhi - DPCC', 'Delhi', 28.6476, 77.3158, 401],
+  ['Punjabi Bagh, Delhi - DPCC', 'Delhi', 28.674, 77.131, 340],
+  ['R K Puram, Delhi - DPCC', 'Delhi', 28.5633, 77.1869, 330],
+  ['Sector - 62, Noida - IITM', 'Noida', 28.6245, 77.3577, 290],
+  ['Cantonment Area, Delhi - DPCC', 'Delhi', 28.5942, 77.1251, 182],
+  ['Knowledge Park - V, Greater Noida - UPPCB', 'Greater Noida', 28.5573, 77.4537, 320],
 ];
 const rows = FEED.map(([station, city, latitude, longitude, v]) => ({
   country: 'India', state: 'X', city, station, last_update: '22-12-2026 21:00:00', pollutant_id: 'PM2.5',
@@ -36,6 +42,18 @@ describe('station identity', () => {
     expect(aqi('gurugram-gwal-pahari')).toBe(269);
     expect(aqi('delhi-rohini-sec16')).toBe(376);
     expect(aqi('delhi-okhla-ph2')).toBe(387);
+    expect(aqi('delhi-anand-vihar')).toBe(401);
+    expect(aqi('delhi-punjabi-bagh')).toBe(340);
+    expect(aqi('delhi-rk-puram')).toBe(330);
+    expect(aqi('noida-sec62')).toBe(290);
+    expect(aqi('station-delhi-cantonment-area')).toBe(182);
+    expect(aqi('gr-noida-kp5')).toBe(320);
+  });
+  it('tells apart two monitors with the same or nearly the same name', () => {
+    expect(aqi('station-delhi-pusa')).toBe(331);
+    expect(aqi('station-delhi-pusa-iitm')).toBe(278);
+    expect(aqi('station-delhi-burari')).toBe(281);
+    expect(aqi('delhi-burari')).toBe(339);
   });
   it('keeps the rest as stations of their own city with unique ids', () => {
     expect(stations.find((s) => s.name === 'Vasundhara Enclave')).toMatchObject({ city: 'Delhi', aqi: 119 });

@@ -23,7 +23,10 @@ export function embedTargetPath(kind: string, id: string): string | null {
     const p = findPlace(id);
     if (p) return localityPath(p);
     const o = findOtherArea(id);
-    return o ? `/${o.city.key}/${areaSlug(o.area.name)}` : null;
+    if (o) return `/${o.city.key}/${areaSlug(o.area.name)}`;
+    // Widgets placed before the area got its own monitor
+    const s = DELHI_NCR_STATIONS.find((s) => s.slug === id);
+    return s ? stationPath(s) : null;
   }
   return null;
 }
@@ -34,13 +37,13 @@ export function embedOptions(): EmbedOption[] {
     ...Object.entries(CITY_CENTERS).map(([id, c]) => ({ kind: 'city' as const, id, label: c.name })),
     ...ALL_OTHER_CITIES.map((c) => ({ kind: 'city' as const, id: c.key, label: c.name })),
   ];
-  const stations: EmbedOption[] = DELHI_NCR_STATIONS.filter((s) => stationPath(s)).map((s) => ({
+  const stations: EmbedOption[] = DELHI_NCR_STATIONS.map((s) => ({
     kind: 'station' as const,
     id: s.id,
     label: `${s.name}, ${s.city}`,
   }));
   const places: EmbedOption[] = [
-    ...POPULAR_UNMONITORED_LOCALITIES.filter((u) => localityPath(u)).map((u) => ({
+    ...POPULAR_UNMONITORED_LOCALITIES.map((u) => ({
       kind: 'place' as const,
       id: placeSlug(u.name),
       label: `${u.name}, ${u.city}`,

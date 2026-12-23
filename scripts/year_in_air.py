@@ -195,17 +195,22 @@ def station_days(hours, last):
     return day_means
 
 
-def by_month(day_values, span):
-    """Mean per month, or None when a month has too few days to trust."""
+def month_means(day_values, span):
+    """Mean of each month with enough days to trust."""
     months = collections.defaultdict(list)
     for k, v in day_values.items():
         months[int(k[5:7])].append(v)
-    if len(day_values) < 220 or any(len(months[m]) < (8 if n > 20 else 5) for m, n in span.items()):
-        return None
-    return {m: statistics.fmean(months[m]) for m in span}
+    return {m: statistics.fmean(months[m]) for m, n in span.items() if len(months[m]) >= (8 if n > 20 else 5)}
 
 
-# Station pages on the site -> OpenAQ location. Faridabad Sector 16A has no 2026 readings in the archive.
+def by_month(day_values, span):
+    """Mean per month, or None when the year is not covered."""
+    mean = month_means(day_values, span)
+    return mean if len(day_values) >= 220 and len(mean) == len(span) else None
+
+
+# Station pages on the site -> OpenAQ location. The archive has no 2026 readings for Faridabad Sector 16A, Dasna,
+# New Tehsil in Loni, Gaur Yamuna City, Ghodi Bachheda and Noida Sector 143.
 STATION_PAGES = {
     "delhi-anand-vihar": 235, "delhi-dwarka-sec8": 6931, "delhi-rohini-sec16": 10831, "delhi-ito": 5613,
     "delhi-ashok-vihar": 8917, "delhi-bawana": 8472, "delhi-mandir-marg": 6358, "delhi-punjabi-bagh": 50,
@@ -216,6 +221,26 @@ STATION_PAGES = {
     "gurugram-sec51": 10825, "gurugram-teri-gram": 10900, "gurugram-gwal-pahari": 10921,
     "faridabad-sec30": 10820, "faridabad-sec11": 10908, "ghaziabad-vasundhara": 5665,
     "ghaziabad-indirapuram": 6924, "ghaziabad-sanjay-nagar": 10919, "ghaziabad-loni": 7005,
+    "station-delhi-alipur": 6932, "station-delhi-aya-nagar": 5570, "station-delhi-badarpur": 6551422,
+    "station-delhi-burari": 6551430, "station-delhi-chandni-chowk": 11603, "station-delhi-chhawla": 6551457,
+    "station-delhi-commonwealth-sports-complex": 6254665, "station-delhi-crri-mathura-road": 5627,
+    "station-delhi-cantonment-area": 6257818, "station-delhi-dtu": 5626,
+    "station-delhi-dr-karni-singh-shooting-range": 6934, "station-delhi-ghoga": 6551518,
+    "station-delhi-ghummanhera": 6551494, "station-delhi-igi-airport-t3": 5650, "station-delhi-ignou-maidan-garhi": 6254666,
+    "station-delhi-iit-delhi": 6148686, "station-delhi-imd-lodhi-road": 5634, "station-delhi-jharoda-kalan": 6551493,
+    "station-delhi-jnu": 6254663, "station-delhi-karala": 6551495, "station-delhi-lodhi-road": 11607,
+    "station-delhi-maidan-garhi": 6551492, "station-delhi-major-dhyan-chand-national-stadium": 6929,
+    "station-delhi-mundka": 10486, "station-delhi-najafgarh": 10488, "station-delhi-nangloi": 6551496,
+    "station-delhi-narela": 10485, "station-delhi-nehru-nagar": 8365, "station-delhi-nih-narela": 6551499,
+    "station-delhi-north-campus": 5610, "station-delhi-nsit-dwarka": 5622, "station-delhi-nsut-jaffarpur": 6254664,
+    "station-delhi-pusa": 6356, "station-delhi-pusa-iitm": 5404, "station-delhi-shadipur": 5630,
+    "station-delhi-sirifort": 5586, "station-delhi-sri-aurobindo-marg": 10484, "station-delhi-talkatora-garden": 6254594,
+    "station-delhi-tikri-kalan": 6551517, "station-delhi-uttam-nagar": 6551504, "station-delhi-vasundhara-enclave": 6551431,
+    "station-noida-sector-39": 6551684, "station-noida-sector-110": 6551689, "station-noida-sector-116": 6988,
+    "station-noida-sector-150": 6551690, "station-greater-noida-rauni": 6552141,
+    "station-greater-noida-shiv-nadar-university": 6551866, "station-faridabad-new-industrial-town": 10920,
+    "station-ghaziabad-govindpuram": 6311324, "station-ghaziabad-ved-vihar-loni": 6299678,
+    "station-ghaziabad-wave-city": 6458520,
 }
 NCR = re.compile(r"Delhi|Noida|Gurugram|Faridabad|Ghaziabad")
 WINTER = ("01", "02", "11", "12")
@@ -230,7 +255,12 @@ def in_step(days, region):
 
 
 def build_stations(src, last):
-    """Same rules as `build`, one station at a time. Stations out of step with the region get no rank."""
+    """Same rules as `build`, one station at a time.
+
+    Stations out of step with the region get no rank. A monitor without a full year, most often because it is new,
+    gets a shorter record: its own average with that of a typical Delhi NCR monitor on the same days, the months it
+    covered, and the hours of a winter day once it has 20 winter days.
+    """
     locs, hours = json.load(open(f"{src}/locs.json")), json.load(open(f"{src}/hours.json"))
     start, end = dt.date(YEAR, 1, 1), dt.date.fromisoformat(last)
     total = (end - start).days + 1
@@ -244,33 +274,48 @@ def build_stations(src, last):
         for k, v in d.items():
             by_date[k].append(v)
     region = {k: statistics.median(v) for k, v in by_date.items() if len(v) >= 10}
-    found = []
-    for i, d in daily.items():
-        mean = by_month(d, span)
-        if not mean:
-            if i in page:
-                print("too few readings:", page[i], len(d), "days")
-            continue
+
+    def record(i, d, mean):
         # winter hours only from days that count, so every hour rests on the same days
         clock = collections.defaultdict(list)
         for k, v in cleaned[i].items():
             if k[5:7] in WINTER and k[:10] in d:
                 clock[int(k[11:])].append(v)
         worst, best = max(d, key=d.get), min(d, key=d.get)
-        found.append((sum(mean[m] * n for m, n in span.items()) / total, in_step(d, region) >= IN_STEP, dict(
+        return dict(
             id=page.get(i), days=len(d), over=sum(v > 60 for v in d.values()),
             worst=[worst, round(d[worst])], best=[best, round(d[best])],
-            months=[round(mean[m]) for m in sorted(span)],
-            winterHours=[round(statistics.fmean(clock[n])) for n in range(24)],
-        )))
-    ranked = sorted((avg for avg, agrees, _ in found if agrees), reverse=True)
+            months=[round(mean[m]) if m in mean else None for m in sorted(span)],
+            winterHours=[round(statistics.fmean(clock[n])) for n in range(24)] if len(clock) == 24 else None,
+        )
+
+    full, part = [], []
+    for i, d in daily.items():
+        mean = by_month(d, span)
+        if mean:
+            avg = sum(mean[m] * n for m, n in span.items()) / total
+            full.append((avg, in_step(d, region) >= IN_STEP, record(i, d, mean)))
+        elif i in page and len(d) >= 14:
+            r = record(i, d, month_means(d, span))
+            winter = collections.Counter(k[5:7] for k in d if k[5:7] in WINTER)
+            if sum(winter.values()) < 20:
+                r["winterHours"] = None
+            part.append(dict(
+                r, avg=round(statistics.fmean(d.values()), 1), rank=None, since=min(d),
+                typical=round(statistics.fmean(region[k] for k in d if k in region)),
+                winterMonths=sorted(int(m) for m, n in winter.items() if n >= 5), steady=in_step(d, region) >= IN_STEP,
+            ))
+        elif i in page:
+            print("too few readings:", page[i], len(d), "days")
+    ranked = sorted((avg for avg, agrees, _ in full if agrees), reverse=True)
     out = [dict(f, avg=round(avg, 1), rank=ranked.index(avg) + 1 if agrees else None)
-           for avg, agrees, f in sorted(found, key=lambda f: -f[0]) if f["id"]]
+           for avg, agrees, f in sorted(full, key=lambda f: -f[0]) if f["id"]]
+    out += sorted(part, key=lambda f: (f["since"], f["id"]))
     meta = dict(year=YEAR, start=start.isoformat(), end=last, totalDays=total, ranked=len(ranked))
     path = f"{ROOT}/station-year-{YEAR}.json"
     with open(path, "w") as f:
         f.write('{"meta":' + json.dumps(meta) + ',"stations":[\n' + ",\n".join(json.dumps(s, separators=(",", ":")) for s in out) + "\n]}\n")
-    print(len(out), "station pages written, ranked among", len(ranked))
+    print(len(out), "station pages written,", len(part), "without a full year, ranked among", len(ranked))
 
 
 SEASONS = {"winter": WINTER, "summer": ("03", "04", "05", "06"), "rain": ("07", "08", "09")}

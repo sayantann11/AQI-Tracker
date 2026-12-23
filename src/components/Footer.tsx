@@ -68,7 +68,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link href="/delhi" className="text-emerald-400 hover:underline transition-colors font-medium">
-                  All 18 Delhi CAAQMS Stations →
+                  All Delhi monitors →
                 </Link>
               </li>
             </ul>
