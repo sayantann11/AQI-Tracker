@@ -13,6 +13,9 @@ import { shareQuery } from '@/lib/places';
 import { stationSearchName, stationTitle } from '@/lib/station-label';
 import { StationInsights, NearbyPlaces } from '@/components/StationInsights';
 import { StationYear } from '@/components/StationYear';
+import { TenDayForecast } from '@/components/TenDayForecast';
+import { forecastLink } from '@/lib/forecast-cities';
+import { stationTenDay } from '@/lib/server/ten-day';
 import { getStationInsights } from '@/lib/server/station-live';
 import { homeStationHref } from '@/lib/home-link';
 
@@ -171,6 +174,8 @@ export default async function LocalityPage({ params }: LocalityPageProps) {
           title={`${name} AQI right now`}
           fallback={{ stationId: station.id }}
         />
+
+        <TenDayForecast name={name} forecast={stationTenDay(station.id)} more={forecastLink('faridabad')} />
 
         <StationInsights station={station} insights={insights} />
 

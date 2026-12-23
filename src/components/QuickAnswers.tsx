@@ -2,6 +2,8 @@ import React from 'react';
 import Link from '@/components/Link';
 
 const QUESTIONS = [
+  { href: '/aqi-forecast/delhi', q: 'What will the AQI in Delhi be tomorrow?' },
+  { href: '/aqi-forecast', q: 'What is the 10-day AQI forecast for my city?' },
   { href: '/bs4-car-allowed-in-delhi-today', q: 'Is my BS3 or BS4 car allowed in Delhi today?' },
   { href: '/grap', q: 'Which GRAP stage is in force, and what is banned?' },
   { href: '/what-time-is-aqi-lowest', q: 'What time of day is the AQI lowest?' },
@@ -11,6 +13,7 @@ const QUESTIONS = [
   { href: '/air-purifier-calculator', q: 'What size of air purifier does my room need?' },
   { href: '/learn/what-is-aqi', q: 'What is AQI, and what do the numbers mean?' },
   { href: '/learn/how-aqi-is-calculated', q: 'How is AQI calculated in India?' },
+  { href: '/year-in-air-2026', q: 'How polluted was my city in 2026?' },
 ];
 
 const AREAS = [

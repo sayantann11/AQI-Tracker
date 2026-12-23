@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { chunksFor, gridCell } from '../src/lib/providers/cams';
+import { gridCell } from '../src/lib/providers/cams';
+import { chunksFor } from '../src/lib/providers/om-files';
 
 describe('CAMS files', () => {
   it('finds the grid cell nearest to a place', () => {
@@ -7,7 +8,7 @@ describe('CAMS files', () => {
     expect(gridCell(8.5, 76.95)).toEqual({ y: 246, x: 642 });
   });
   it('lists the 217-hour files that cover a period', () => {
-    expect(chunksFor(2301 * 217, 2301 * 217 + 216)).toEqual([2301]);
-    expect(chunksFor(2301 * 217 - 1, 2302 * 217)).toEqual([2300, 2301, 2302]);
+    expect(chunksFor(2301 * 217, 2301 * 217 + 216, 217)).toEqual([2301]);
+    expect(chunksFor(2301 * 217 - 1, 2302 * 217, 217)).toEqual([2300, 2301, 2302]);
   });
 });

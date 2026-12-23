@@ -1,93 +1,23 @@
 import { unstable_cache } from 'next/cache';
+import { readHours, type GridCell, type HourlySeries, type OmModel } from './om-files';
 
-/**
- * Copernicus CAMS global air quality model, read from Open-Meteo's public files on AWS Open Data (CC BY 4.0).
- * Open-Meteo's own API is free for non-commercial use only and this site shows ads, so the files are read directly.
- *
- * Each file holds 217 hours for the whole world on a 0.4° grid; one place needs a few small range requests.
- */
-const BUCKET = 'https://openmeteo.s3.amazonaws.com/data/cams_global';
-export const CHUNK_HOURS = 217;
+/** Copernicus CAMS global air quality model: 0.4° grid, hourly, about 5 days ahead, updated every 12 hours. */
+const CAMS: OmModel = { folder: 'cams_global', chunkHours: 217 };
 const STEP = 0.4;
 const HOUR_MS = 3600_000;
 
 export type CamsVariable = 'pm2_5' | 'pm10' | 'carbon_monoxide' | 'nitrogen_dioxide' | 'sulphur_dioxide' | 'ozone';
-
-export interface GridCell {
-  y: number;
-  x: number;
-}
+export type CamsSeries = HourlySeries;
 
 export const gridCell = (lat: number, lng: number): GridCell => ({
   y: Math.round((lat + 90) / STEP),
   x: Math.round((lng + 180) / STEP) % 900,
 });
 
-/** Files that together cover the hours `from` to `to` (hours since 1970, UTC) */
-export function chunksFor(from: number, to: number): number[] {
-  const first = Math.floor(from / CHUNK_HOURS);
-  const last = Math.floor(to / CHUNK_HOURS);
-  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
-}
-
-/** Hourly values, one per hour from `start` (hours since 1970, UTC). null where the model has none. */
-export interface CamsSeries {
-  start: number;
-  values: (number | null)[];
-}
-
-class RangeFile {
-  constructor(private readonly url: string, private readonly signal: AbortSignal) {}
-
-  async count(): Promise<number> {
-    const r = await fetch(this.url, { method: 'HEAD', cache: 'no-store', signal: this.signal });
-    if (!r.ok) throw new Error(`CAMS file HTTP ${r.status}`);
-    return Number(r.headers.get('content-length'));
-  }
-
-  async getBytes(offset: number, size: number): Promise<Uint8Array> {
-    const r = await fetch(this.url, { headers: { Range: `bytes=${offset}-${offset + size - 1}` }, cache: 'no-store', signal: this.signal });
-    if (r.status !== 206) throw new Error(`CAMS file HTTP ${r.status}`);
-    return new Uint8Array(await r.arrayBuffer());
-  }
-
-  async close(): Promise<void> {}
-}
-
-/** One file's hours for several cells, as [cell][hour]. */
-async function readChunk(variable: CamsVariable, chunk: number, cells: GridCell[], signal: AbortSignal): Promise<Float32Array[]> {
-  const { OmFileReader, OmDataType } = await import('@openmeteo/file-reader');
-  const reader = await OmFileReader.create(new RangeFile(`${BUCKET}/${variable}/chunk_${chunk}.om`, signal));
-  try {
-    const out: Float32Array[] = [];
-    for (const { y, x } of cells) {
-      out.push(
-        await reader.read({
-          type: OmDataType.FloatArray,
-          ranges: [{ start: y, end: y + 1 }, { start: x, end: x + 1 }, { start: 0, end: CHUNK_HOURS }],
-        })
-      );
-    }
-    return out;
-  } finally {
-    reader.dispose();
-  }
-}
-
-/** Hourly values for each cell from `from` to `to`. A file that is not published yet leaves its hours empty. */
-export async function readCams(variable: CamsVariable, cells: GridCell[], from: number, to: number, timeoutMs = 10_000): Promise<CamsSeries[]> {
-  const signal = AbortSignal.timeout(timeoutMs);
-  const chunks = chunksFor(from, to);
-  const parts = await Promise.all(chunks.map((c) => readChunk(variable, c, cells, signal).catch(() => null)));
-  if (parts.every((p) => p === null)) throw new Error('CAMS_UNAVAILABLE');
-  return cells.map((_, i) => ({
-    start: from,
-    values: Array.from({ length: to - from + 1 }, (_, h) => {
-      const hour = from + h;
-      const v = parts[Math.floor(hour / CHUNK_HOURS) - chunks[0]]?.[i][hour % CHUNK_HOURS];
-      return v !== undefined && Number.isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : null;
-    }),
-  }));
+/** Hourly concentrations for each cell from `from` to `to` (hours since 1970, UTC). */
+export async function readCams(variable: CamsVariable, cells: GridCell[], from: number, to: number, timeoutMs?: number): Promise<CamsSeries[]> {
+  const series = await readHours(CAMS, variable, cells, from, to, timeoutMs);
+  return series.map((s) => ({ ...s, values: s.values.map((v) => (v !== null && v >= 0 ? v : null)) }));
 }
 
 export const hourNow = (now = Date.now()) => Math.floor(now / HOUR_MS);

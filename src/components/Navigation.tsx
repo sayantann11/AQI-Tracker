@@ -69,6 +69,9 @@ export const Navigation: React.FC<NavigationProps> = ({
             <Link href="/cities" className="hover:text-white transition-colors">
               All Cities
             </Link>
+            <Link href="/aqi-forecast" className="hover:text-white transition-colors">
+              Forecast
+            </Link>
             <Link href="/most-polluted-cities-in-india" className="hover:text-white transition-colors">
               India Ranking
             </Link>
@@ -164,6 +167,13 @@ export const Navigation: React.FC<NavigationProps> = ({
               className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-center"
             >
               All Cities
+            </Link>
+            <Link
+              href="/aqi-forecast"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-center"
+            >
+              AQI Forecast
             </Link>
             <Link
               href="/most-polluted-cities-in-india"

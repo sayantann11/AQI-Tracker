@@ -3,6 +3,7 @@ import { lastReviewed } from './grap/schedule';
 import { WINTER_RULES_CHECKED } from './grap/winter-rules';
 import { CITY_HOURS } from './city-hours';
 import { DELHI_NCR_STATIONS } from './fixtures/delhi-stations';
+import { FORECAST_CITIES, MAIN_FORECAST_CITIES } from './forecast-cities';
 import { stationPath } from './localities';
 import { PAGE_DATES, STATION_HISTORY_UPDATED } from './page-dates';
 import { stationSearchName } from './station-label';
@@ -33,6 +34,18 @@ export function siteUpdates(): SiteUpdate[] {
       summary: 'Pick your fuel, BS stage and where the car is registered to see whether it can run in Delhi today, with the fine and the official source.',
       updated: WINTER_RULES_CHECKED,
     },
+    {
+      path: '/aqi-forecast',
+      title: 'AQI forecast for tomorrow and the next 10 days',
+      summary: `The AQI to expect in ${FORECAST_CITIES.length} Indian cities, tested against official readings from this autumn.`,
+      updated: PAGE_DATES['aqi-forecast'].updated,
+    },
+    ...FORECAST_CITIES.slice(0, MAIN_FORECAST_CITIES).map((c) => ({
+      path: `/aqi-forecast/${c.key}`,
+      title: `${c.name} AQI tomorrow and 10-day forecast`,
+      summary: `The expected AQI in ${c.name} for each of the next 10 days with its likely range, tomorrow's AQI by area, and how often the forecast was right.`,
+      updated: PAGE_DATES['aqi-forecast'].updated,
+    })),
     {
       path: '/cleanest-cities-in-india',
       title: 'Cleanest cities in India by AQI',
