@@ -249,7 +249,13 @@ export const Footer: React.FC = () => {
             <span>•</span>
             <Link href="/year-in-air-2026" className="hover:text-white">Year in Air 2026</Link>
             <span>•</span>
+            <Link href="/cleanest-cities-in-india" className="hover:text-white">Cleanest Cities</Link>
+            <span>•</span>
             <Link href="/grap" className="hover:text-white">GRAP Stage Today</Link>
+            <span>•</span>
+            <Link href="/bs4-car-allowed-in-delhi-today" className="hover:text-white">BS4 Car Check</Link>
+            <span>•</span>
+            <Link href="/aqi-to-cigarettes" className="hover:text-white">AQI to Cigarettes</Link>
             <span>•</span>
             <Link href="/most-polluted-areas-today" className="hover:text-white">Delhi NCR Ranking</Link>
             <span>•</span>

@@ -19,7 +19,8 @@ export function YearMethod({ days }: { days?: number }) {
           Berkeley Earth
         </a>{' '}
         rule of thumb: a day in air with 22 µg/m³ of PM2.5 harms health about as much as one cigarette. It is a rough comparison for
-        someone outdoors all day, not a medical measurement. Indoor air, masks and your own street all change it.
+        someone outdoors all day, not a medical measurement. Indoor air, masks and your own street all change it.{' '}
+        <a href="/aqi-to-cigarettes" className="text-orange-300 underline">Try any AQI in the calculator</a>.
       </p>
       <p>India&apos;s daily limit for PM2.5 is 60 µg/m³. Source: CPCB, via OpenAQ.</p>
     </section>

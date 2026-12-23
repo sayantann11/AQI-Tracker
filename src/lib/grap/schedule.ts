@@ -1,4 +1,5 @@
 import type { GrapStage, GrapStatus } from '@/config/grap';
+import { constructionBanOn, outsideBanOn } from './winter-rules';
 
 /**
  * Plain-language summary of CAQM's GRAP schedule for Delhi NCR: the schedule revised on 21 Nov 2025,
@@ -119,9 +120,29 @@ export interface GlanceItem {
   answer: string;
 }
 
-/** Short answers to the questions people search for, for the stage in force. */
-export function atAGlance(stage: GrapStage | null): GlanceItem[] {
+/**
+ * Short answers to the questions people search for, for the stage in force. With a date (IST, YYYY-MM-DD) they
+ * also cover the Delhi government's own winter order, which applies on top of any stage.
+ */
+export function atAGlance(stage: GrapStage | null, ymd?: string): GlanceItem[] {
   const i = stage ? ORDER.indexOf(stage) : -1;
+  const items = stageGlance(i);
+  if (!ymd) return items;
+  const add = (topic: string, text: string) => {
+    const item = items.find((x) => x.topic === topic)!;
+    item.answer = `${text} ${item.answer}`;
+  };
+  if (constructionBanOn(ymd)) {
+    add('Construction', 'In Delhi: all construction and demolition is banned from 10 December to 20 January by a separate Delhi government order, except essential public and emergency work. GRAP rule for NCR:');
+  }
+  if (outsideBanOn(ymd)) {
+    add('Cars', 'Petrol and diesel vehicles registered outside Delhi cannot enter Delhi until 31 January unless they are BS6. GRAP rule:');
+    add('Offices', 'Delhi’s winter order limits attendance to 50% in government and private offices, except essential services. GRAP rule:');
+  }
+  return items;
+}
+
+function stageGlance(i: number): GlanceItem[] {
   return [
     {
       topic: 'Schools',

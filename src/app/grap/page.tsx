@@ -17,6 +17,7 @@ import {
   stageInfo,
   stagesInForce,
 } from '@/lib/grap/schedule';
+import { WINTER_RULES_CHECKED, constructionBanOn, istToday, outsideBanOn } from '@/lib/grap/winter-rules';
 import { getSnapshotForTarget } from '@/lib/server/live';
 
 /** Rendered per request so the live AQI panel uses the current feed window. */
@@ -70,7 +71,8 @@ export default async function GrapPage() {
   const status = GRAP_STATUS;
   const current = status.stage ? stageInfo(status.stage) : null;
   const inForce = stagesInForce(status.stage);
-  const glance = atAGlance(status.stage);
+  const today = istToday();
+  const glance = atAGlance(status.stage, today);
 
   const snapshot = await getSnapshotForTarget('city', 'delhi').catch(() => null);
   const hint = snapshot ? indicativeStage(snapshot.aqi) : null;
@@ -90,7 +92,7 @@ export default async function GrapPage() {
     },
     {
       q: 'Is construction banned under GRAP?',
-      a: 'At Stages I and II, construction continues with dust control rules. At Stage III, dust-raising work such as excavation, demolition and brickwork stops, with exemptions for essential public projects. At Stage IV, linear public projects such as highways and flyovers stop too.',
+      a: 'At Stages I and II, construction continues with dust control rules. At Stage III, dust-raising work such as excavation, demolition and brickwork stops, with exemptions for essential public projects. At Stage IV, linear public projects such as highways and flyovers stop too. Separately, the Delhi government bans all construction and demolition in Delhi from 10 December to 20 January every winter, with exemptions for essential public and emergency work.',
     },
     {
       q: 'Is odd-even in force in Delhi?',
@@ -215,6 +217,34 @@ export default async function GrapPage() {
             ))}
           </div>
         </section>
+
+        {outsideBanOn(today) && (
+          <section aria-labelledby="winter" className="space-y-3 max-w-3xl">
+            <h2 id="winter" className="text-xl font-bold text-white">Delhi&apos;s own winter bans, on top of GRAP</h2>
+            <p className="text-sm sm:text-base text-gray-300 leading-relaxed">
+              These come from a Delhi government order and stay on even when CAQM lowers the GRAP stage.
+            </p>
+            <ul className="list-disc pl-5 space-y-2 text-sm sm:text-base text-gray-300 leading-relaxed">
+              <li>
+                <strong className="text-white">Until 31 January:</strong> petrol and diesel vehicles registered outside Delhi cannot enter
+                unless they are BS6. CNG and electric vehicles can.
+              </li>
+              {constructionBanOn(today) && (
+                <li>
+                  <strong className="text-white">Until 20 January:</strong> all construction and demolition in Delhi is banned, and so are
+                  vehicles bringing in building material. Essential public and emergency work is exempt.
+                </li>
+              )}
+              <li>
+                <strong className="text-white">All year:</strong> petrol pumps in Delhi may sell fuel only to vehicles with a valid PUC certificate.
+              </li>
+            </ul>
+            <Link href="/bs4-car-allowed-in-delhi-today" className="inline-block text-sm sm:text-base text-emerald-400 hover:underline font-semibold">
+              Check whether your car is allowed in Delhi today →
+            </Link>
+            <p className="text-xs text-gray-400">Checked {formatIstDate(WINTER_RULES_CHECKED)}.</p>
+          </section>
+        )}
 
         {/* Indicative AQI */}
         <section aria-labelledby="aqi-now" className="p-6 rounded-2xl bg-[#0e141f] border border-white/10 space-y-3">
