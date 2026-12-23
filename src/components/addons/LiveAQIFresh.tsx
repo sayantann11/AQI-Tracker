@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import type { AQISnapshot } from '@/lib/server/live';
 import { LiveAQIPanel } from './LiveAQIPanel';
-import { isSnapshotStale } from '@/lib/aqi/freshness';
+import { isCopyOld, isSnapshotStale } from '@/lib/aqi/freshness';
 
 interface Props {
   initial: AQISnapshot;
@@ -13,18 +13,18 @@ interface Props {
 }
 
 /**
- * Shows the server-rendered snapshot right away, then checks its age in the browser.
- * A cached page can be many hours old for the first visitor after a quiet spell
- * (the CDN serves the old copy while it rebuilds), so in that case we load the live reading.
+ * Shows the server's snapshot right away, then checks its age in the browser. The page opens with the last copy
+ * of the feed so that nobody waits for CPCB; when that copy is old, the newest reading replaces it here.
  */
 export function LiveAQIFresh({ initial, cardQuery, pageUrl, title }: Props) {
   const [snapshot, setSnapshot] = useState(initial);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (!isSnapshotStale(initial.updated)) return;
+    const stale = isSnapshotStale(initial.updated);
+    if (!stale && !isCopyOld(initial.fetchedAt)) return;
     let cancelled = false;
-    setRefreshing(true);
+    if (stale) setRefreshing(true); // a reading that is still current is replaced without a notice
     // The 10-minute bucket keeps the CDN useful while never reusing an hours-old response
     const bucket = Math.floor(Date.now() / 600000);
     fetch(`/api/snapshot?${cardQuery}&t=${bucket}`)

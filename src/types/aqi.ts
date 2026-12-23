@@ -98,7 +98,6 @@ export interface AQIApiResponse {
   success: boolean;
   timestamp: string;
   source: string;
-  cached: boolean;
   stations: StationMeasurement[];
   cities: CitySummary[];
   attribution: {
@@ -109,10 +108,10 @@ export interface AQIApiResponse {
     datasetUrl: string;
   };
   error?: string;
-  /** Per-provider health for the status endpoint and UI */
+  /** Per-provider health for the status endpoint */
   sources?: SourceStatus[];
-  /** True when the response is served from an older cache because upstream failed */
-  servedStale?: boolean;
+  /** False when part of the CPCB feed could not be read, so stations may be missing */
+  complete?: boolean;
 }
 
 export interface SourceStatus {
@@ -121,5 +120,7 @@ export interface SourceStatus {
   configured: boolean;
   ok: boolean;
   stationCount: number;
+  /** How long the read took */
+  ms?: number;
   error?: string;
 }

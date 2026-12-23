@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CPCBProvider, filterCityRecords, cleanStationName } from '../src/lib/providers/cpcb';
+import { CPCBProvider, cleanStationName } from '../src/lib/providers/cpcb';
 import { summarizeStations } from '../src/lib/aqi/board';
 import { CPCB_SAMPLE_RECORDS } from '../src/lib/fixtures/cpcb-sample';
 
@@ -20,19 +20,6 @@ describe('cleanStationName', () => {
   });
 });
 
-describe('filterCityRecords', () => {
-  it('keeps only the wanted cities with valid coordinates', () => {
-    const rows = [
-      rec({}),
-      rec({ city: 'Delhi', station: 'ITO, Delhi - CPCB' }),
-      rec({ city: 'MUMBAI ', station: 'No coords', latitude: undefined, longitude: undefined }),
-      rec({ city: 'Bangalore', station: 'Silk Board, Bengaluru - KSPCB' }),
-    ];
-    const out = filterCityRecords(rows, ['mumbai', 'bengaluru', 'bangalore']);
-    expect(out.map((r) => r.station)).toEqual(['Worli, Mumbai - MPCB', 'Silk Board, Bengaluru - KSPCB']);
-  });
-});
-
 describe('normalizing other cities', () => {
   const provider = new CPCBProvider('test');
 
@@ -42,7 +29,7 @@ describe('normalizing other cities', () => {
       rec({ station: 'Victoria, Kolkata - WBPCB', city: 'Kolkata', latitude: 22.5448, longitude: 88.3426 }),
       rec({ station: 'Colonial Loni Road, Lucknow - CPCB', city: 'Lucknow', latitude: 26.85, longitude: 80.95 }),
     ];
-    const out = provider.normalizeRecords(filterCityRecords(rows, ['kolkata', 'lucknow']), { matchRegistry: false });
+    const out = provider.normalizeRecords(rows, { matchRegistry: false });
     expect(out.map((s) => s.name)).toEqual(['Victoria', 'Colonial Loni Road']);
     expect(out.every((s) => s.id.startsWith('station-'))).toBe(true);
     expect(out.map((s) => s.city)).toEqual(['Kolkata', 'Lucknow']);
@@ -50,7 +37,7 @@ describe('normalizing other cities', () => {
   });
 
   it('builds a real AQI from the sample feed rows for Mumbai', () => {
-    const rows = filterCityRecords(CPCB_SAMPLE_RECORDS, ['mumbai']);
+    const rows = CPCB_SAMPLE_RECORDS.filter((r) => r.city === 'Mumbai');
     const out = provider.normalizeRecords(rows, { matchRegistry: false });
     expect(out.length).toBeGreaterThan(0);
     expect(out.every((s) => s.city === 'Mumbai' && s.latitude > 18 && s.latitude < 20)).toBe(true);

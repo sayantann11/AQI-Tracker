@@ -10,18 +10,6 @@ import { calculateDistanceKm } from '../utils/geo';
 import { estimateFromNeighbors } from '../aqi/neighbors';
 import { isActive } from '../aqi/board';
 
-interface CachedEntry {
-  data: AQIApiResponse;
-  expiresAt: number;
-  createdAt: number;
-}
-/** Public ?fresh=true can never force more than one upstream refresh per minute. */
-const MIN_REFRESH_GAP_MS = 60 * 1000;
-
-// Module-level state lives for the life of the Node server process (Render web service).
-let inMemoryCache: CachedEntry | null = null;
-let inflight: Promise<AQIApiResponse> | null = null;
-const CACHE_TTL_MS = 10 * 60 * 1000;
 /** Same physical station reported by two feeds if within this distance. */
 const DUPLICATE_RADIUS_KM = 1.5;
 /** A searched/GPS point uses a real station only if one reports this close. */
@@ -92,10 +80,8 @@ export class AQIDataManager {
    * 3) otherwise an atmospheric-model estimate for the exact coordinates (labelled)
    * 4) if the model is down, the nearest real station with its distance shown
    */
-  async getAQIForLocation(lat: number, lng: number, locationName: string, city = 'India', stations?: StationMeasurement[]) {
-    // Callers outside Delhi NCR pass the national list: getLatestAQI only holds NCR stations.
-    const pool = stations ?? (await this.getLatestAQI()).stations;
-    const allReal = pool.filter((s) => hasReading(s) && !s.isEstimate);
+  async getAQIForLocation(lat: number, lng: number, locationName: string, city: string, stations: StationMeasurement[]) {
+    const allReal = stations.filter((s) => hasReading(s) && !s.isEstimate);
     // Prefer stations reported within 3 h; only fall back to older ones if nothing fresh exists
     const freshReal = allReal.filter(isActive);
     const real = freshReal.length > 0 ? freshReal : allReal;
@@ -136,21 +122,10 @@ export class AQIDataManager {
     }
   }
 
-  async getLatestAQI(allowDevFixtures = false, bypassCache = false): Promise<AQIApiResponse> {
-    const now = Date.now();
-    const tooSoon = inMemoryCache ? now - inMemoryCache.createdAt < MIN_REFRESH_GAP_MS : false;
-    if ((!bypassCache || tooSoon) && inMemoryCache && inMemoryCache.expiresAt > now) {
-      return { ...inMemoryCache.data, cached: true };
-    }
-    if (inflight) return inflight; // de-duplicate concurrent refreshes
-    inflight = this.refresh(allowDevFixtures).finally(() => {
-      inflight = null;
-    });
-    return inflight;
-  }
-
-  private async refresh(allowDevFixtures: boolean): Promise<AQIApiResponse> {
+  /** Reads every provider and merges them. Pages use getLatestData, which shares one result between visitors. */
+  async getLatestAQI(allowDevFixtures = false): Promise<AQIApiResponse> {
     const sources: SourceStatus[] = [];
+    let complete = true;
     const slots: StationMeasurement[][] = [[], []]; // fixed order: CPCB first, OpenAQ second (ids must not depend on which API answers first)
 
     const run = async (slot: number, id: string, name: string, configured: boolean, fn: () => Promise<StationMeasurement[]>) => {
@@ -158,18 +133,23 @@ export class AQIDataManager {
         sources.push({ id, name, configured: false, ok: false, stationCount: 0 });
         return;
       }
+      const started = Date.now();
       try {
         const rows = await fn();
         slots[slot] = rows;
-        sources.push({ id, name, configured: true, ok: true, stationCount: rows.length });
+        sources.push({ id, name, configured: true, ok: true, stationCount: rows.length, ms: Date.now() - started });
       } catch (err: any) {
         console.warn(`[aqi] ${name} failed:`, err?.message || err);
-        sources.push({ id, name, configured: true, ok: false, stationCount: 0, error: String(err?.message || err).slice(0, 160) });
+        sources.push({ id, name, configured: true, ok: false, stationCount: 0, ms: Date.now() - started, error: String(err?.message || err).slice(0, 160) });
       }
     };
 
     await Promise.all([
-      run(0, 'cpcb', 'CPCB via data.gov.in', this.cpcbProvider.isConfigured(), () => this.cpcbProvider.fetchStations()),
+      run(0, 'cpcb', 'CPCB via data.gov.in', this.cpcbProvider.isConfigured(), async () => {
+        const read = await this.cpcbProvider.fetchNCRStations();
+        complete = read.complete;
+        return read.stations;
+      }),
       run(1, 'openaq', 'OpenAQ v3', this.openaqProvider.isConfigured(), () => this.openaqProvider.fetchStations()),
     ]);
 
@@ -231,31 +211,21 @@ export class AQIDataManager {
     const measured = stations.filter((s) => hasReading(s) && !s.isEstimate);
     const anyUpstreamOk = sources.some((s) => s.ok && (s.id === 'cpcb' || s.id === 'openaq') && s.stationCount > 0);
 
-    // Everything upstream failed: serve last good data (marked stale) rather than blanking the site
-    if (!anyUpstreamOk && !useFixtures && inMemoryCache) {
-      return { ...inMemoryCache.data, cached: true, servedStale: true, sources, timestamp: new Date().toISOString() };
-    }
-
-    const result: AQIApiResponse = {
+    return {
       success: measured.length > 0 || useFixtures,
       timestamp: new Date().toISOString(),
       source: useFixtures
         ? 'Developer test fixtures (NOT live)'
         : sources.filter((s) => s.ok && s.stationCount > 0).map((s) => s.name).join(' + ') || 'No live source available',
-      cached: false,
       stations,
-      cities: this.generateCitySummaries(stations),
+      cities: summarizeCities(stations),
       attribution: CPCB_ATTRIBUTION,
       sources,
+      complete,
       ...(!anyUpstreamOk && !useFixtures
         ? { error: this.isAnyProviderConfigured() ? 'UPSTREAM_UNAVAILABLE' : 'NO_API_KEY_CONFIGURED' }
         : {}),
     };
-
-    if (measured.length > 0 && !useFixtures) {
-      inMemoryCache = { data: result, expiresAt: Date.now() + CACHE_TTL_MS, createdAt: Date.now() };
-    }
-    return result;
   }
 
   /** Make sure every verified station exists in the list, marked offline when it has no reading. */
@@ -298,43 +268,43 @@ export class AQIDataManager {
     }
     return Array.from(resultMap.values());
   }
+}
 
-  /** City summaries use measured, non-stale (<3 h) stations only; estimates never feed averages or extremes. */
-  private generateCitySummaries(stations: StationMeasurement[]): CitySummary[] {
-    const cityGroups = new Map<string, StationMeasurement[]>();
-    for (const s of stations) {
-      if (!cityGroups.has(s.city)) cityGroups.set(s.city, []);
-      cityGroups.get(s.city)!.push(s);
-    }
-    const summaries: CitySummary[] = [];
-    for (const [cityName, cityStations] of cityGroups) {
-      const active = cityStations.filter((s) => hasReading(s) && !s.isEstimate && s.freshnessStatus !== 'stale');
-      const state = cityStations[0]?.state || 'Delhi';
-      if (active.length === 0) {
-        summaries.push({
-          city: cityName, state, stationCount: cityStations.length, activeStationCount: 0,
-          avgAqi: null, maxAqi: null, minAqi: null, dominantCategory: getAQICategory(null),
-          worstStation: null, bestStation: null, lastUpdated: new Date().toISOString(),
-        });
-        continue;
-      }
-      let sum = 0;
-      let minS = { name: active[0].name, aqi: active[0].aqi! };
-      let maxS = { name: active[0].name, aqi: active[0].aqi! };
-      for (const st of active) {
-        const v = st.aqi!;
-        sum += v;
-        if (v < minS.aqi) minS = { name: st.name, aqi: v };
-        if (v > maxS.aqi) maxS = { name: st.name, aqi: v };
-      }
-      const avg = Math.round(sum / active.length);
-      summaries.push({
-        city: cityName, state, stationCount: cityStations.length, activeStationCount: active.length,
-        avgAqi: avg, maxAqi: maxS.aqi, minAqi: minS.aqi, dominantCategory: getAQICategory(avg),
-        worstStation: maxS, bestStation: minS,
-        lastUpdated: active.reduce((a, b) => (ts(b) > ts(a) ? b : a)).lastUpdated,
-      });
-    }
-    return summaries.sort((a, b) => (b.avgAqi || 0) - (a.avgAqi || 0));
+/** City summaries use measured, non-stale (<3 h) stations only; estimates never feed averages or extremes. */
+export function summarizeCities(stations: StationMeasurement[]): CitySummary[] {
+  const cityGroups = new Map<string, StationMeasurement[]>();
+  for (const s of stations) {
+    if (!cityGroups.has(s.city)) cityGroups.set(s.city, []);
+    cityGroups.get(s.city)!.push(s);
   }
+  const summaries: CitySummary[] = [];
+  for (const [cityName, cityStations] of cityGroups) {
+    const active = cityStations.filter((s) => hasReading(s) && !s.isEstimate && s.freshnessStatus !== 'stale');
+    const state = cityStations[0]?.state || 'Delhi';
+    if (active.length === 0) {
+      summaries.push({
+        city: cityName, state, stationCount: cityStations.length, activeStationCount: 0,
+        avgAqi: null, maxAqi: null, minAqi: null, dominantCategory: getAQICategory(null),
+        worstStation: null, bestStation: null, lastUpdated: new Date().toISOString(),
+      });
+      continue;
+    }
+    let sum = 0;
+    let minS = { name: active[0].name, aqi: active[0].aqi! };
+    let maxS = { name: active[0].name, aqi: active[0].aqi! };
+    for (const st of active) {
+      const v = st.aqi!;
+      sum += v;
+      if (v < minS.aqi) minS = { name: st.name, aqi: v };
+      if (v > maxS.aqi) maxS = { name: st.name, aqi: v };
+    }
+    const avg = Math.round(sum / active.length);
+    summaries.push({
+      city: cityName, state, stationCount: cityStations.length, activeStationCount: active.length,
+      avgAqi: avg, maxAqi: maxS.aqi, minAqi: minS.aqi, dominantCategory: getAQICategory(avg),
+      worstStation: maxS, bestStation: minS,
+      lastUpdated: active.reduce((a, b) => (ts(b) > ts(a) ? b : a)).lastUpdated,
+    });
+  }
+  return summaries.sort((a, b) => (b.avgAqi || 0) - (a.avgAqi || 0));
 }

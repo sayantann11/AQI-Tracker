@@ -564,7 +564,7 @@ describe('Multi-source merge, backup providers and NCR filtering', () => {
 
   it('never serves fixtures as live data unless explicitly allowed', async () => {
     delete process.env.ALLOW_FIXTURES;
-    const res = await new AQIDataManager().getLatestAQI(true, true);
+    const res = await new AQIDataManager().getLatestAQI(true);
     expect(res.success).toBe(false);
     expect(res.error).toBe('NO_API_KEY_CONFIGURED');
     expect(res.stations.every((s) => s.aqi === null || s.isEstimate)).toBe(true);

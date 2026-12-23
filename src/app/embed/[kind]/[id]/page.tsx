@@ -5,7 +5,7 @@ import { embedTargetPath, EMBED_KINDS } from '@/lib/embed';
 import { getSnapshotForTarget } from '@/lib/server/live';
 import { getSiteUrl } from '@/lib/site';
 
-/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+/** Rendered per request from the newest copy of the feed, never an old saved page. */
 export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 export function generateStaticParams() {
@@ -33,6 +33,7 @@ export default async function EmbedPage({ params }: { params: { kind: string; id
         pm25: s.pm25,
         isEstimate: s.isEstimate,
         updated: s.updated,
+        fetchedAt: s.fetchedAt,
       }
     : null;
 

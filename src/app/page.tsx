@@ -7,7 +7,7 @@ import { getIndiaRanking } from '@/lib/server/cities';
 import { compactResponse } from '@/lib/aqi/compact';
 
 /**
- * Rendered per request with the current feed window's readings, so visitors and search engines get
+ * Rendered per request with the newest copy of the feed, so visitors and search engines get
  * real numbers in the HTML. If the feed is slow, the page falls back to loading them in the browser.
  */
 export const dynamic = 'force-dynamic';

@@ -16,7 +16,7 @@ import { StationYear } from '@/components/StationYear';
 import { getStationInsights } from '@/lib/server/station-live';
 import { homeStationHref } from '@/lib/home-link';
 
-/** Rendered per request from the current 10-minute feed window, never an old saved page. */
+/** Rendered per request from the newest copy of the feed, never an old saved page. */
 export const dynamic = 'force-dynamic';
 
 interface LocalityPageProps {

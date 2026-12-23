@@ -20,7 +20,7 @@ import {
 import { WINTER_RULES_CHECKED, constructionBanOn, istToday, outsideBanOn } from '@/lib/grap/winter-rules';
 import { getSnapshotForTarget } from '@/lib/server/live';
 
-/** Rendered per request so the live AQI panel uses the current feed window. */
+/** Rendered per request so the live AQI panel uses the newest copy of the feed. */
 export const dynamic = 'force-dynamic';
 
 const siteUrl = getSiteUrl();

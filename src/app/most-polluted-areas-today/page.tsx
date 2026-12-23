@@ -9,7 +9,7 @@ import { rankStations, cityAverages, newestReading, type RankedStation } from '@
 import { findStation } from '@/lib/places';
 import { stationPath, CITY_ROUTE } from '@/lib/localities';
 
-/** Rendered per request so the ranking always uses the current feed window. */
+/** Rendered per request so the ranking always uses the newest copy of the feed. */
 export const dynamic = 'force-dynamic';
 
 const siteUrl = getSiteUrl();
