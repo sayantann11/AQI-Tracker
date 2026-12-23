@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { YearCityPicker } from '@/components/YearCityPicker';
@@ -37,7 +37,7 @@ function CityTable({ rows, caption }: { rows: YearCity[]; caption: string }) {
         {rows.map((c) => (
           <tr key={c.key} className="border-t border-white/10">
             <th scope="row" className="py-2.5 font-semibold">
-              <Link href={`/year-in-air-2026/${c.key}`} prefetch={false} className="text-white hover:text-orange-300">{c.name}</Link>
+              <Link href={`/year-in-air-2026/${c.key}`} className="text-white hover:text-orange-300">{c.name}</Link>
             </th>
             <td className="py-2.5 text-right tabular-nums text-stone-300">{Math.round(c.avg)}</td>
             <td className="py-2.5 text-right tabular-nums text-orange-200">{c.cigarettes.toLocaleString('en-IN')}</td>

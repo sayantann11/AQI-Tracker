@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { YearMethod } from '@/components/YearMethod';
@@ -47,7 +47,7 @@ function Table({ rows, caption, from = 1 }: { rows: YearCity[]; caption: string;
           <tr key={c.key} className="border-t border-white/10 tabular-nums">
             <td className="py-3 text-gray-400">{from + i}</td>
             <th scope="row" className="py-3 font-semibold">
-              <Link href={`/year-in-air-2026/${c.key}`} prefetch={false} className="text-white hover:text-emerald-400">{c.name}</Link>
+              <Link href={`/year-in-air-2026/${c.key}`} className="text-white hover:text-emerald-400">{c.name}</Link>
               <span className="block text-sm font-normal text-gray-400">{c.state}</span>
             </th>
             <td className="py-3 text-right text-gray-300">{c.over} of {c.days}</td>
@@ -123,7 +123,7 @@ export default async function CleanestCitiesPage() {
               {now.map((r) => (
                 <li key={r.key} className="flex items-baseline justify-between border-t border-white/10 py-3">
                   <span>
-                    <Link href={`/${r.key}`} prefetch={false} className="font-semibold text-white hover:text-emerald-400">{r.name}</Link>
+                    <Link href={`/${r.key}`} className="font-semibold text-white hover:text-emerald-400">{r.name}</Link>
                     <span className="block text-sm text-gray-400">{r.state}</span>
                   </span>
                   <span className="text-xl font-bold tabular-nums" style={{ color: r.color }}>{r.aqi}</span>

@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import type { UnmonitoredLocality } from '@/lib/fixtures/delhi-stations';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';

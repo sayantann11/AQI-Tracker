@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /** CPCB can be slow; allow retries to finish on Vercel. */
 export const maxDuration = 60;
 
-const CACHE = 'public, s-maxage=60, stale-while-revalidate=120';
+const CACHE = 'public, s-maxage=300, stale-while-revalidate=300';
 /** The refresh button: at most one read of the feed a minute, however often it is pressed. */
 const FRESH_MAX_AGE_MS = 60_000;
 

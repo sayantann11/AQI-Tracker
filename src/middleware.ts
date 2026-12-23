@@ -39,7 +39,10 @@ export function middleware(req: NextRequest) {
   return station ? NextResponse.redirect(new URL(station, req.url), 301) : NextResponse.next();
 }
 
+// Runs before the CDN's cache and counts towards the hosting limits, so only for the addresses it redirects.
 export const config = {
-  // Static files are skipped so the site's own assets never run through this.
-  matcher: '/((?!_next/static|_next/image|favicon.ico).*)',
+  matcher: [
+    { source: '/', has: [{ type: 'query', key: 'station' }] },
+    { source: '/((?!_next/static|_next/image|favicon.ico).*)', has: [{ type: 'host', value: '(.*)\\.(onrender\\.com|vercel\\.app)' }] },
+  ],
 };

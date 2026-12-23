@@ -11,5 +11,5 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id') ?? '';
   const snapshot = await getSnapshotForTarget(k, id, REFRESH_AFTER_MS);
   if (!snapshot) return NextResponse.json({ snapshot: null }, { status: 404 });
-  return NextResponse.json({ snapshot }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } });
+  return NextResponse.json({ snapshot }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300' } });
 }

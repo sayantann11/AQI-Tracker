@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { HelpCircle, ArrowRight, CheckCircle2 } from 'lucide-react';

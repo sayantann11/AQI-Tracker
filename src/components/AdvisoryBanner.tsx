@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { usePathname } from 'next/navigation';
 import { getAdvisory, type Advisory, type AdvisoryLevel } from '@/lib/aqi/advisory';
 

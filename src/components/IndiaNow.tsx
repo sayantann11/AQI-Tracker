@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import type { IndiaCityRow } from '@/lib/aqi/india-ranking';
 
 function List({ title, rows }: { title: string; rows: IndiaCityRow[] }) {
@@ -9,7 +9,7 @@ function List({ title, rows }: { title: string; rows: IndiaCityRow[] }) {
       <ol>
         {rows.map((r) => (
           <li key={r.key} className="border-t border-white/10">
-            <Link href={`/${r.key}`} prefetch={false} className="flex items-center justify-between gap-3 py-2 text-white hover:text-emerald-400">
+            <Link href={`/${r.key}`} className="flex items-center justify-between gap-3 py-2 text-white hover:text-emerald-400">
               <span className="font-semibold">{r.name}</span>
               <span className="font-bold tabular-nums" style={{ color: r.color }}>{r.aqi}</span>
             </Link>

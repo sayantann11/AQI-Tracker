@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { siteIndex } from '@/lib/site-index';
 
 const chip = 'inline-block px-3 py-1.5 rounded-xl border transition-colors';
@@ -16,26 +16,26 @@ export function CityDirectory() {
         <ul className="flex flex-wrap gap-2 text-xs">
           {cities.map((c) => (
             <li key={c.href}>
-              <Link href={c.href} prefetch={false} className={plain}>{c.name} AQI</Link>
+              <Link href={c.href} className={plain}>{c.name} AQI</Link>
             </li>
           ))}
           <li>
-            <Link href="/cities" prefetch={false} className={`${chip} bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20 text-emerald-400 font-semibold`}>
+            <Link href="/cities" className={`${chip} bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20 text-emerald-400 font-semibold`}>
               All cities and areas →
             </Link>
           </li>
           <li>
-            <Link href="/most-polluted-cities-in-india" prefetch={false} className={`${chip} bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-300 font-semibold`}>
+            <Link href="/most-polluted-cities-in-india" className={`${chip} bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-300 font-semibold`}>
               Most polluted cities in India →
             </Link>
           </li>
           <li>
-            <Link href="/grap" prefetch={false} className={`${chip} bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/20 text-amber-300 font-semibold`}>
+            <Link href="/grap" className={`${chip} bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/20 text-amber-300 font-semibold`}>
               GRAP stage today →
             </Link>
           </li>
           <li>
-            <Link href="/most-polluted-areas-today" prefetch={false} className={`${chip} bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-300 font-semibold`}>
+            <Link href="/most-polluted-areas-today" className={`${chip} bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-300 font-semibold`}>
               Most polluted areas in Delhi NCR →
             </Link>
           </li>
@@ -46,7 +46,7 @@ export function CityDirectory() {
         <ul className="flex flex-wrap gap-2 text-xs">
           {stations.map((s) => (
             <li key={s.href}>
-              <Link href={s.href} prefetch={false} className={plain}>{s.name} AQI</Link>
+              <Link href={s.href} className={plain}>{s.name} AQI</Link>
             </li>
           ))}
         </ul>

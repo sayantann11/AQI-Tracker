@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Wind, ExternalLink, BookOpen, ShieldCheck } from 'lucide-react';
 import { SupportAirScope } from '@/components/SupportAirScope';
 
