@@ -5,6 +5,7 @@ import { getSiteUrl } from '@/lib/site';
 import { ALL_OTHER_CITIES, areaSlug } from '@/lib/fixtures/other-cities';
 import { GRAP_STATUS } from '@/config/grap';
 import { lastReviewed } from '@/lib/grap/schedule';
+import { WINTER_RULES_CHECKED } from '@/lib/grap/winter-rules';
 import { YEAR_CITIES, YEAR_META } from '@/lib/year-in-air';
 import { GUIDE_REVIEWED } from '@/lib/purifier-guide';
 
@@ -98,6 +99,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
       // Its content changes only when the stage in force changes (or is re-checked), so it carries that date.
       url: `${siteUrl}/grap`,
       lastModified: new Date(`${lastReviewed(GRAP_STATUS)}T00:00:00+05:30`),
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/bs4-car-allowed-in-delhi-today`,
+      lastModified: new Date(`${WINTER_RULES_CHECKED}T00:00:00+05:30`),
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/aqi-to-cigarettes`,
+      lastModified: new Date('2026-12-23T00:00:00+05:30'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/cleanest-cities-in-india`,
       changeFrequency: 'daily',
       priority: 0.9,
     },

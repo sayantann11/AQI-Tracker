@@ -27,5 +27,5 @@ export const GRAP_STATUS: GrapStatus = {
   changedOn: '2026-11-17',
   change: 'CAQM revoked Stage III as the AQI improved. Stage I and Stage II actions stay in force across NCR.',
   sourceUrl: 'https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2337619&reg=48&lang=2',
-  checkedOn: '2026-12-14',
+  checkedOn: '2026-12-23',
 };

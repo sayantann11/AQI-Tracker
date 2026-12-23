@@ -161,6 +161,7 @@ export default async function MostPollutedCitiesPage() {
             <section aria-labelledby="clean" className="space-y-4">
               <h2 id="clean" className="text-2xl font-bold text-white">10 cleanest cities</h2>
               <CityTable rows={cleanest} caption="Ten Indian cities with the lowest AQI" />
+              <Link href="/cleanest-cities-in-india" className="inline-block text-emerald-400 underline">See the cleanest cities over all of 2026</Link>
             </section>
           </>
         )}
