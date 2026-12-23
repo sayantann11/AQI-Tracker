@@ -9,6 +9,7 @@ import { WINTER_RULES_CHECKED } from '@/lib/grap/winter-rules';
 import { YEAR_CITIES, YEAR_META } from '@/lib/year-in-air';
 import { GUIDE_REVIEWED } from '@/lib/purifier-guide';
 import { PAGE_DATES, istMidnight, type DatedPage } from '@/lib/page-dates';
+import { FORECAST_CITIES, MAIN_FORECAST_CITIES } from '@/lib/forecast-cities';
 
 const updated = (page: DatedPage) => new Date(istMidnight(PAGE_DATES[page].updated));
 
@@ -131,6 +132,17 @@ export function sitePages(): SitePage[] {
       priority: 0.9,
     },
     {
+      // Worked out again from the newest readings and weather all day long
+      url: `${siteUrl}/aqi-forecast`,
+      changeFrequency: 'hourly',
+      priority: 0.9,
+    },
+    ...FORECAST_CITIES.map((c, i) => ({
+      url: `${siteUrl}/aqi-forecast/${c.key}`,
+      changeFrequency: 'hourly' as const,
+      priority: i < MAIN_FORECAST_CITIES ? 0.85 : 0.6,
+    })),
+    {
       url: `${siteUrl}/aqi-to-cigarettes`,
       lastModified: updated('aqi-to-cigarettes'),
       changeFrequency: 'monthly',
@@ -211,6 +223,7 @@ export function sitePages(): SitePage[] {
   // The written-up metros and Delhi NCR are always in the main sitemap
   const isMain = (url: string) => {
     const [first, second] = new URL(url).pathname.split('/').filter(Boolean);
+    if (first === 'aqi-forecast' && second) return FORECAST_CITIES.findIndex((c) => c.key === second) < MAIN_FORECAST_CITIES;
     const city = first === 'year-in-air-2026' ? second : first;
     const other = city ? OTHER_CITY_BY_KEY[city] : undefined;
     return !other || other.areas.length > 0 || MAIN_CITIES.has(other.key);

@@ -4,6 +4,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { BookOpen, ShieldCheck, Activity, Wind, AlertTriangle, ArrowRight, HelpCircle } from 'lucide-react';
 import { CITY_HOURS } from '@/lib/city-hours';
+import { FORECAST_CITIES } from '@/lib/forecast-cities';
 import { getSiteUrl } from '@/lib/site';
 
 const siteUrl = getSiteUrl();
@@ -91,6 +92,7 @@ const ARTICLES = [
 ];
 
 const DATA_PAGES = [
+  { href: '/aqi-forecast', title: 'AQI tomorrow and for 10 days', text: `The AQI to expect in ${FORECAST_CITIES.length} cities, and how often the forecast is right.` },
   { href: '/what-time-is-aqi-lowest', title: 'What time is the AQI lowest?', text: `The best and worst hours of the day in ${CITY_HOURS.length} cities.` },
   { href: '/aqi-to-cigarettes', title: 'AQI to cigarettes', text: 'What today’s air equals in cigarettes.' },
   { href: '/cleanest-cities-in-india', title: 'Cleanest cities in India', text: 'Ranked by a year of measured PM2.5.' },

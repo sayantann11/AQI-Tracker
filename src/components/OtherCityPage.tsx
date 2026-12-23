@@ -15,6 +15,9 @@ import { summarizeWeek } from '@/lib/aqi/area-insights';
 import { fetchPastPm25 } from '@/lib/providers/forecast';
 import { calculateDistanceKm } from '@/lib/utils/geo';
 import { WeekPattern } from '@/components/WeekPattern';
+import { TenDayForecast } from '@/components/TenDayForecast';
+import { forecastLink } from '@/lib/forecast-cities';
+import { cityTenDay } from '@/lib/server/ten-day';
 import { CityHours } from '@/components/CityHours';
 import { liveCityFaqs } from '@/lib/aqi/city-faqs';
 import { yearFor } from '@/lib/year-in-air';
@@ -108,6 +111,8 @@ export async function OtherCityPage({ city }: { city: OtherCity }) {
         </nav>
 
         <LiveAQISection target={{ kind: 'city', id: city.key }} pagePath={`/${city.key}`} title={`${city.name} AQI right now`} />
+
+        <TenDayForecast name={city.name} forecast={cityTenDay(city.key)} more={forecastLink(city.key)} />
 
         <div className="space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-400">

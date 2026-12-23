@@ -13,6 +13,9 @@ import { stationSearchName } from '@/lib/station-label';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
 import { CityHours } from '@/components/CityHours';
+import { TenDayForecast } from '@/components/TenDayForecast';
+import { forecastLink } from '@/lib/forecast-cities';
+import { cityTenDay } from '@/lib/server/ten-day';
 import { GRAP_STATUS } from '@/config/grap';
 import { stageInfo } from '@/lib/grap/schedule';
 import { homeStationHref } from '@/lib/home-link';
@@ -289,6 +292,8 @@ export default function CityPage({ params }: CityPageProps) {
           title={`${cityInfo.name} AQI right now`}
           fallback={{ city: cityInfo.name }}
         />
+
+        <TenDayForecast name={cityInfo.name} forecast={cityTenDay(cityKey)} more={forecastLink(cityKey)} />
 
         {/* GRAP stage in force across NCR */}
         <Link

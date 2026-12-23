@@ -252,6 +252,8 @@ export const Footer: React.FC = () => {
             <span>•</span>
             <Link href="/most-polluted-cities-in-india" className="hover:text-white">India Ranking</Link>
             <span>•</span>
+            <Link href="/aqi-forecast" className="hover:text-white">10-Day AQI Forecast</Link>
+            <span>•</span>
             <Link href="/year-in-air-2026" className="hover:text-white">Year in Air 2026</Link>
             <span>•</span>
             <Link href="/cleanest-cities-in-india" className="hover:text-white">Cleanest Cities</Link>
