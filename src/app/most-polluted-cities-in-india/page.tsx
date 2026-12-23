@@ -83,7 +83,7 @@ export default async function MostPollutedCitiesPage() {
     ? [
         {
           q: 'Which is the most polluted city in India today?',
-          a: `${top.name} in ${top.state}, with an AQI of ${top.aqi} (${top.category}) at ${updated} IST. Next are ${names(rows.slice(1, 5))}.`,
+          a: `${top.name} in ${top.state}, with an AQI of ${top.aqi} (${top.category}), from the reading of ${updated} IST. Next are ${names(rows.slice(1, 5))}.`,
         },
         {
           q: 'Which city has the cleanest air in India today?',

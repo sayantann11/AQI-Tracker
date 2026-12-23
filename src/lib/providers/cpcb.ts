@@ -289,12 +289,14 @@ export class CPCBProvider implements AQIDataProvider {
           });
           if (response.ok) break;
           lastErr = new Error(`HTTP ${response.status}`);
-          if (response.status === 429) pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
-          if (response.status < 500) break; // 4xx: no point retrying
+          if (response.status === 429) {
+            // The limit is per second as well as per minute: one short wait is often enough
+            if (attempt > 0) pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
+          } else if (response.status < 500) break; // other 4xx: no point retrying
         } catch (e) {
           lastErr = e;
         }
-        await new Promise((r) => setTimeout(r, 1500));
+        if (attempt === 0) await new Promise((r) => setTimeout(r, response?.status === 429 ? 3000 : 1500));
       }
       if (!response || !response.ok) {
         if (records.length > 0) return { records, complete: false }; // keep what we have

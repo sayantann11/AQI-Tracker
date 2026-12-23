@@ -3,8 +3,8 @@ import { getSnapshotForTarget } from '@/lib/server/live';
 import { cigarettesPerDay, findBestWindow, formatHour } from '@/lib/aqi/exposure';
 import { SITE_URL } from '@/lib/site';
 
-// Edge runtime: fast cold starts for link previews (the Node build of @vercel/og also breaks on Windows dev machines)
-export const runtime = 'edge';
+// Node runtime: the forecast reader is WebAssembly, which edge functions can't load at run time
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const SNAPSHOT_TIMEOUT_MS = 15000;
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   const width = og ? 1200 : 1080;
   const height = og ? 630 : 1080;
 
-  // Edge functions are killed if they send nothing within 25 s. When the CPCB feed is slow,
+  // Link previews give up after a few seconds. When the CPCB feed is slow,
   // send a plain branded card instead (cached briefly) so link previews never break.
   const s = await Promise.race([
     getSnapshotForTarget(kind, id),

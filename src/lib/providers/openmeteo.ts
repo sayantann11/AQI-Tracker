@@ -2,17 +2,16 @@ import { StationMeasurement, PollutantId, PollutantReading } from '@/types/aqi';
 import { AQIDataProvider, ProviderAttribution } from './types';
 import { calculateNationalAQI, calculateSubIndex } from '../aqi/calculator';
 import { getAQICategory } from '../aqi/category';
+import { camsNow } from './cams';
 
 export const OPEN_METEO_ATTRIBUTION: ProviderAttribution = {
-  dataset: 'Open-Meteo Air Quality API (Copernicus CAMS model)',
+  dataset: 'Copernicus CAMS global model, from the Open-Meteo files on AWS Open Data',
   organization: 'Open-Meteo / Copernicus Atmosphere Monitoring Service (ECMWF)',
-  license: 'CC BY 4.0 (free tier is for non-commercial use)',
-  licenseUrl: 'https://open-meteo.com/en/terms',
-  datasetUrl: 'https://open-meteo.com/en/docs/air-quality-api',
+  license: 'CC BY 4.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  datasetUrl: 'https://github.com/open-meteo/open-data',
 };
 
-const BASE = 'https://air-quality-api.open-meteo.com/v1/air-quality';
-const CURRENT = 'pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone';
 const MODEL_NOTE =
   'Estimated from the Copernicus CAMS atmospheric model, not a sensor reading. Models can under-read during severe smog.';
 
@@ -39,7 +38,7 @@ export class OpenMeteoProvider implements AQIDataProvider {
     return true;
   }
 
-  /** Pure: turn one Open-Meteo `current` block into a StationMeasurement estimate. */
+  /** Pure: turn one hour of model values into a StationMeasurement estimate. */
   buildEstimate(target: EstimateTarget, current: any): StationMeasurement {
     const pm25 = round(current?.pm2_5);
     const pm10 = round(current?.pm10);
@@ -66,7 +65,7 @@ export class OpenMeteoProvider implements AQIDataProvider {
       nh3: mk('nh3', 'Ammonia', 'NH₃', null, 'µg/m³'),
     };
     const aqiResult = calculateNationalAQI(conc);
-    // timezone=GMT is requested, so append Z; never let the server's local zone shift it
+    // the model's hours are in UTC, so append Z; never let the server's local zone shift it
     const rawTime: string | undefined = current?.time;
     const t = rawTime ? Date.parse(rawTime.endsWith('Z') ? rawTime : `${rawTime}Z`) : NaN;
     const updated = Number.isFinite(t) ? new Date(t) : new Date();
@@ -97,30 +96,11 @@ export class OpenMeteoProvider implements AQIDataProvider {
     };
   }
 
-  /** One HTTP call for many points (Open-Meteo accepts comma separated coordinates). */
+  /** Model estimates for many points in one go. */
   async fetchEstimatesBatch(targets: EstimateTarget[]): Promise<StationMeasurement[]> {
     if (targets.length === 0) return [];
-    const url = new URL(BASE);
-    url.searchParams.set('latitude', targets.map((t) => t.latitude.toFixed(4)).join(','));
-    url.searchParams.set('longitude', targets.map((t) => t.longitude.toFixed(4)).join(','));
-    url.searchParams.set('current', CURRENT);
-    url.searchParams.set('timezone', 'GMT');
-
-    const res = await fetch(url.toString(), {
-      headers: { Accept: 'application/json' },
-      next: { revalidate: 600 }, // data cache keeps ISR pages static
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
-    const json = await res.json();
-    const arr: any[] = Array.isArray(json) ? json : [json];
-    const out: StationMeasurement[] = [];
-    arr.forEach((entry, i) => {
-      if (!targets[i] || !entry?.current) return;
-      const est = this.buildEstimate(targets[i], entry.current);
-      if (est.aqi !== null) out.push(est);
-    });
-    return out;
+    const now = await camsNow(targets);
+    return targets.map((t, i) => this.buildEstimate(t, now[i])).filter((est) => est.aqi !== null);
   }
 
   /** Estimate for arbitrary coordinates (searched locality / GPS outside station range). */
@@ -142,7 +122,7 @@ export class OpenMeteoProvider implements AQIDataProvider {
         address: `Atmospheric model estimate near ${latitude.toFixed(3)}, ${longitude.toFixed(3)}`,
       },
     ]);
-    if (!est) throw new Error('Open-Meteo returned no data for this location');
+    if (!est) throw new Error('The CAMS model has no data for this location');
     return est;
   }
 

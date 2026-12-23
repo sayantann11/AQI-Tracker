@@ -32,8 +32,13 @@ const expand = (s: SlimStation): StationMeasurement => ({
 
 /** Thrown so a feed read that lost some pages is used once but never cached as "all of India". */
 class PartialFeedError extends Error {
-  constructor(readonly stations: StationMeasurement[]) {
+  readonly #stations: StationMeasurement[];
+  constructor(stations: StationMeasurement[]) {
     super('PARTIAL_FEED');
+    this.#stations = stations; // private, so logging the error doesn't print every station
+  }
+  get stations() {
+    return this.#stations;
   }
 }
 

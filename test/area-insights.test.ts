@@ -7,7 +7,7 @@ import {
   liveSentences,
   weekSentences,
 } from '../src/lib/aqi/area-insights';
-import { parsePast } from '../src/lib/providers/forecast';
+import { lastWeek } from '../src/lib/providers/forecast';
 
 const hours = (date: string, f: (h: number) => number) =>
   Array.from({ length: 24 }, (_, h) => ({ time: `${date}T${String(h).padStart(2, '0')}:00`, pm25: f(h) }));
@@ -75,10 +75,13 @@ describe('sentences', () => {
   });
 });
 
-describe('parsePast', () => {
-  it('keeps only hours before now (IST)', () => {
-    const json = { hourly: { time: ['2026-12-14T10:00', '2026-12-14T11:00', '2026-12-14T12:00'], pm2_5: [50, null, 70] } };
-    const now = new Date('2026-12-14T06:00:00Z'); // 11:30 IST
-    expect(parsePast(json, now)).toEqual([{ time: '2026-12-14T10:00', pm25: 50 }]);
+describe('lastWeek', () => {
+  it('keeps only the 7 days before now, in IST, without gaps in the model', () => {
+    const now = Date.parse('2026-12-14T06:00:00Z') / 3600_000; // 11:30 IST
+    const values = Array.from({ length: 200 }, () => 50 as number | null);
+    values[190 - 1] = null; // 05:00 UTC, one hour ago
+    const out = lastWeek({ start: now - 190, values }, now);
+    expect(out).toHaveLength(7 * 24 - 1);
+    expect(out[out.length - 1]).toEqual({ time: '2026-12-14T09:00', pm25: 50 });
   });
 });

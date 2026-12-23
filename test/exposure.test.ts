@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cigarettesPerDay, whoMultiple, activityAdvice, findBestWindow, formatHour } from '../src/lib/aqi/exposure';
-import { parseHourly } from '../src/lib/providers/forecast';
+import { nextDay } from '../src/lib/providers/forecast';
 
 describe('cigarette meter', () => {
   it('uses 22 µg/m³ per cigarette', () => {
@@ -64,11 +64,11 @@ describe('best window hour', () => {
   });
 });
 
-describe('forecast parsing', () => {
-  it('drops past hours (IST) and nulls', () => {
-    const json = { hourly: { time: ['2026-12-03T09:00', '2026-12-03T10:00', '2026-12-03T11:00', '2026-12-03T12:00'], pm2_5: [100, 110, null, 130] } };
-    // 05:00 UTC = 10:30 IST
-    const out = parseHourly(json, new Date('2026-12-03T05:00:00Z'));
-    expect(out.map((p) => p.time)).toEqual(['2026-12-03T10:00', '2026-12-03T12:00']);
+describe('nextDay', () => {
+  it('drops past hours and nulls, and stops after 24 hours', () => {
+    const now = Date.parse('2026-12-03T05:00:00Z') / 3600_000; // 10:30 IST
+    const out = nextDay({ start: now - 1, values: [100, 110, null, ...Array.from({ length: 40 }, () => 130)] }, now);
+    expect(out.slice(0, 2)).toEqual([{ time: '2026-12-03T10:00', pm25: 110 }, { time: '2026-12-03T12:00', pm25: 130 }]);
+    expect(out).toHaveLength(23);
   });
 });

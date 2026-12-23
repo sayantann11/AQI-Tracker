@@ -74,7 +74,7 @@ export default async function CleanestCitiesPage() {
 
   const faqs = [
     { q: 'Which city has the cleanest air in India?', a: `${top[0].name} in ${top[0].state}, among the ${YEAR_CITIES.length} cities with enough official readings in 2026. Its PM2.5 averaged ${top[0].avg.toFixed(1)} µg/m³. ${list(top.slice(1, 5).map((c) => c.name))} come next.` },
-    ...(ready ? [{ q: 'Which city has the lowest AQI in India today?', a: `${now[0].name} in ${now[0].state}, with an AQI of ${now[0].aqi} at ${updated} IST.` }] : []),
+    ...(ready ? [{ q: 'Which city has the lowest AQI in India today?', a: `${now[0].name} in ${now[0].state}, with an AQI of ${now[0].aqi} (reading of ${updated} IST).` }] : []),
     { q: 'Which big city in India has the cleanest air?', a: `${big[0].name}, with an average PM2.5 of ${big[0].avg.toFixed(1)} µg/m³ in 2026, followed by ${big[1].name} (${big[1].avg.toFixed(1)}). Delhi averaged ${big.find((c) => c.key === 'delhi')!.avg.toFixed(1)}.` },
     { q: 'Is this the same as the Swachh Survekshan ranking?', a: 'No. Swachh Survekshan scores cleanliness, such as waste collection and toilets. Swachh Vayu Survekshan scores what a city does about air pollution. This page ranks the air that official monitors measured.' },
     { q: 'Why is my hill town or city not here?', a: 'Many clean places, including most hill stations, have no official monitor. Others, such as Shillong and Aizawl, did not have enough readings this year to rank fairly.' },
