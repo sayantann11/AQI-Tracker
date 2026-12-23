@@ -56,6 +56,25 @@ describe('compact homepage data', () => {
     expect(expandResponse(packed)).toEqual(sample);
   });
 
+  it('packs normal and unmeasured pollutants tightly and restores them exactly', () => {
+    const reading = { value: 182, subIndex: 348, isAvailable: true, pollutantStatus: 'available', min: 62, max: 337, avg: 182 };
+    const s = {
+      ...station('c', 348),
+      pollutants: {
+        pm25: { id: 'pm25', name: 'Fine Particles', formula: 'PM2.5', unit: 'µg/m³', ...reading },
+        pm10: { id: 'pm10', name: 'Coarse Particles', formula: 'PM10', unit: 'µg/m³', ...reading, avg: 180.5 },
+        so2: { id: 'so2', name: 'Sulphur Dioxide', formula: 'SO₂', unit: 'µg/m³', value: null, subIndex: null, isAvailable: false, pollutantStatus: 'not_monitored' },
+        o3: { id: 'o3', name: 'Ozone', formula: 'O₃', unit: 'µg/m³', value: null, subIndex: null, isAvailable: false, pollutantStatus: 'offline' },
+      },
+    };
+    const full = { ...sample, stations: [s] } as unknown as AQIApiResponse;
+    const packed = JSON.parse(JSON.stringify(compactResponse(full)));
+    expect(packed.data.stations[0].pollutants.pm25).toEqual([182, 348, 62, 337]);
+    expect(packed.data.stations[0].pollutants.pm10).toEqual([182, 348, 62, 337, 180.5]);
+    expect(packed.data.stations[0].pollutants.so2).toBe(0);
+    expect(expandResponse(packed)).toEqual(full);
+  });
+
   it('is smaller', () => {
     expect(JSON.stringify(compactResponse(sample)).length).toBeLessThan(JSON.stringify(sample).length * 0.7);
   });

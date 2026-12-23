@@ -1,5 +1,7 @@
-# Tells Bing, Yandex and other IndexNow search engines which pages exist (Google does not take part).
-# The key is public by design: it only proves that the sender controls the site, which serves it as a file.
+# Tells search engines that the site changed:
+#   - IndexNow sends every page to Bing, Yandex and the others that take part (Google does not). The key is
+#     public by design: it only proves that the sender controls the site, which serves it as a file.
+#   - WebSub tells Google's hub that /feed.xml has news, which is the way Google documents for pushing changes.
 name: IndexNow
 on:
   push:
@@ -22,10 +24,17 @@ jobs:
       - name: Submit every sitemap URL
         run: |
           curl -fsS --retry 5 --retry-delay 30 --retry-all-errors "$SITE/$KEY.txt" | grep -qx "$KEY"
-          curl -fsS --retry 3 "$SITE/sitemap.xml" | grep -oP '(?<=<loc>)[^<]+' > urls.txt
+          for f in sitemap.xml sitemap-more.xml; do
+            curl -fsS --retry 3 "$SITE/$f" | grep -oP '(?<=<loc>)[^<]+'
+          done > urls.txt
           echo "$(wc -l < urls.txt) URLs"
           test -s urls.txt
           jq -Rn --arg key "$KEY" --arg site "$SITE" \
             '{host: ($site | ltrimstr("https://")), key: $key, keyLocation: "\($site)/\($key).txt", urlList: [inputs]}' urls.txt > body.json
           curl -sS --fail-with-body -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' --data @body.json -w '\nHTTP %{http_code}\n'
+      - name: Tell Google's hub about the feed
+        run: |
+          curl -fsS --retry 3 "$SITE/feed.xml" | grep -c '<entry>'
+          curl -sS --fail-with-body --retry 3 -X POST https://pubsubhubbub.appspot.com/ \
+            -d hub.mode=publish --data-urlencode "hub.url=$SITE/feed.xml" -w '\nHTTP %{http_code}\n'

@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import sitemap from '../src/app/sitemap';
+import { GET as moreSitemap } from '../src/app/sitemap-more.xml/route';
+import { MAIN_CITIES, sitePages } from '../src/lib/site-pages';
+import robots from '../src/app/robots';
 import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from '../src/lib/fixtures/delhi-stations';
 import { placeSlug } from '../src/lib/places';
-import { OTHER_CITIES, areaSlug } from '../src/lib/fixtures/other-cities';
+import { OTHER_CITIES, OTHER_CITY_BY_KEY, areaSlug } from '../src/lib/fixtures/other-cities';
 
 describe('sitemap', () => {
   it('lists every URL once', () => {
@@ -62,5 +65,32 @@ describe('sitemap dates', () => {
     expect(entries.find((e) => e.url === 'https://airscope.online/delhi')!.lastModified).toBeUndefined();
     expect(entries.find((e) => e.url === 'https://airscope.online/delhi/saket')!.lastModified).toBeUndefined();
     expect(entries.find((e) => e.url === 'https://airscope.online/about')!.lastModified).toBeDefined();
+  });
+});
+
+describe('main and extra sitemap', () => {
+  it('splits every page between the two, once', async () => {
+    const more = [...(await moreSitemap().text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const main = sitemap().map((e) => e.url);
+    expect([...main, ...more].sort()).toEqual(sitePages().map((p) => p.url).sort());
+    expect(new Set([...main, ...more]).size).toBe(main.length + more.length);
+    for (const p of ['', '/pune', '/year-in-air-2026/pune', '/mumbai/bandra-kurla-complex', '/grap']) expect(main).toContain(`https://airscope.online${p}`);
+    for (const p of ['/sheohar', '/year-in-air-2026/charkhi-dadri']) expect(more).toContain(`https://airscope.online${p}`);
+  });
+
+  it('only names cities that have a page', () => {
+    expect([...MAIN_CITIES].filter((k) => !OTHER_CITY_BY_KEY[k])).toEqual([]);
+  });
+
+  it('gives no page a date from before the site existed', () => {
+    for (const e of sitemap()) if (e.lastModified) expect(+new Date(e.lastModified)).toBeGreaterThan(Date.parse('2026-11-09'));
+  });
+});
+
+describe('robots.txt', () => {
+  it('has one group for every crawler and leaves the share images readable', () => {
+    const { rules } = robots();
+    expect(Array.isArray(rules)).toBe(false);
+    expect(rules).toMatchObject({ userAgent: '*', allow: expect.arrayContaining(['/api/card', '/api/ranking-card', '/api/year-card']) });
   });
 });

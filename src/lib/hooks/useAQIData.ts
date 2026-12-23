@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { StationMeasurement, AQIApiResponse } from '@/types/aqi';
 import { findNearestStation, resolveLocalityOrStation } from '../utils/geo';
 import { reverseGeocodeIndianCoordinates, ReverseGeocodedResult } from '../utils/geocoding';
+import { readHomeChoice } from '../home-link';
 
 export interface UserLocationState extends Partial<ReverseGeocodedResult> {
   lat: number;
@@ -41,13 +42,13 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
   const dataRef = useRef<AQIApiResponse | null>(null);
   dataRef.current = data;
 
-  const writeUrl = useCallback((params: Record<string, string | null>) => {
+  /** Keeps the choice in the address after the #, so that a copied link opens the same place. */
+  const writeUrl = useCallback((choice: { station: string } | { loc: string }) => {
     try {
       const url = new URL(window.location.href);
-      for (const [k, v] of Object.entries(params)) {
-        if (v === null) url.searchParams.delete(k);
-        else url.searchParams.set(k, v);
-      }
+      url.searchParams.delete('station');
+      url.searchParams.delete('loc');
+      url.hash = new URLSearchParams(choice).toString();
       window.history.pushState({}, '', url.toString());
     } catch {}
   }, []);
@@ -56,7 +57,7 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
     (id: string) => {
       setSelectedStationId(id);
       setLocationNotice(null);
-      writeUrl({ station: id, loc: null });
+      writeUrl({ station: id });
     },
     [writeUrl]
   );
@@ -70,8 +71,9 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
       setData(json);
       setError(json.success ? null : json.error || 'UPSTREAM_UNAVAILABLE');
     } catch (err: any) {
-      // Never swap in fake data. Keep whatever real data we already have and tell the user.
-      setError(err?.message || 'NETWORK_ERROR');
+      // Never swap in fake data. Keep whatever real data we already have, and tell the user when they asked
+      // for the refresh or have nothing on screen. A routine background refresh that fails is just tried again.
+      if (bypassCache || !dataRef.current) setError(err?.message || 'NETWORK_ERROR');
     } finally {
       setIsLoading(false);
     }
@@ -96,7 +98,7 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
         if (json.isEstimate) {
           setExtraStations((prev) => [primary, ...prev.filter((s) => s.id !== primary.id)].slice(0, 5));
           setSelectedStationId(primary.id);
-          writeUrl({ station: null, loc: `${lat.toFixed(4)},${lng.toFixed(4)},${name}` });
+          writeUrl({ loc: `${lat.toFixed(4)},${lng.toFixed(4)},${name}` });
           setLocationNotice(`No official monitor right at ${name}. ${primary.estimateNote || 'Showing an estimate for this spot.'}`);
         } else {
           // keep the resolved station selectable even if this browser's copy of the list has a different id/snapshot
@@ -105,7 +107,7 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
             setExtraStations((prev) => [primary, ...prev.filter((s) => s.id !== primary.id)].slice(0, 5));
           }
           setSelectedStationId(primary.id);
-          writeUrl(listed ? { station: primary.id, loc: null } : { station: null, loc: `${lat.toFixed(4)},${lng.toFixed(4)},${name}` });
+          writeUrl(listed ? { station: primary.id } : { loc: `${lat.toFixed(4)},${lng.toFixed(4)},${name}` });
           setLocationNotice(
             `Showing ${primary.name}, the nearest official station to ${name}${primary.distanceKm ? ` (${primary.distanceKm} km away)` : ''}.`
           );
@@ -167,11 +169,9 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
   // One-time client init: URL params, stored preferences, favourites
   useEffect(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const stationParam = params.get('station');
-      const locParam = params.get('loc');
+      const { station: stationParam, loc: locParam } = readHomeChoice(window.location);
       if (stationParam) setSelectedStationId(stationParam);
-      const q = params.get('q');
+      const q = new URLSearchParams(window.location.search).get('q');
       if (q) setSearchQuery(q);
 
       const stored = localStorage.getItem('airscope_geo_allowed');
@@ -188,21 +188,29 @@ export function useAQIData(initialData: AQIApiResponse | null = null) {
       if (saved) setFavorites(JSON.parse(saved));
     } catch {}
 
-    const onPop = () => {
-      const p = new URLSearchParams(window.location.search).get('station');
-      if (p) setSelectedStationId(p);
+    // Back, forward, and a # typed or clicked while the page is open
+    const onAddress = () => {
+      const { station } = readHomeChoice(window.location);
+      if (station) setSelectedStationId(station);
     };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('popstate', onAddress);
+    window.addEventListener('hashchange', onAddress);
+    return () => {
+      window.removeEventListener('popstate', onAddress);
+      window.removeEventListener('hashchange', onAddress);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    fetchData(false);
+    // The page usually arrives with readings read minutes ago; asking for them again at once would only repeat them.
+    const age = initialData ? Date.now() - Date.parse(initialData.timestamp) : Infinity;
+    if (!(age < REFRESH_MS)) fetchData(false);
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') fetchData(false);
     }, REFRESH_MS);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the server's data is only the starting point
   }, [fetchData]);
 
   const toggleFavorite = useCallback((stationId: string) => {

@@ -3,6 +3,17 @@
 import React, { useState } from 'react';
 import { StationMeasurement } from '@/types/aqi';
 import { X, Copy, Check, MessageSquare, Share2 } from 'lucide-react';
+import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
+import { stationPath } from '@/lib/localities';
+import { SITE_URL } from '@/lib/site';
+
+/** The station's own page if it has one; a searched place only exists as the current address. */
+function shareUrl(stationId: string): string {
+  const known = DELHI_NCR_STATIONS.find((s) => s.id === stationId);
+  const path = known && stationPath(known);
+  if (path) return `${SITE_URL}${path}`;
+  return typeof window !== 'undefined' ? window.location.href : SITE_URL;
+}
 
 interface ShareModalProps {
   station: StationMeasurement;
@@ -27,7 +38,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ station, isOpen, onClose
 AQI: ${aqiText} (${categoryLabel})
 Primary Pollutant: ${station.prominentPollutant?.toUpperCase() || 'PM2.5'}
 Updated: ${timeStr} IST via AirScope India
-Know the air around you: ${typeof window !== 'undefined' ? window.location.href : 'https://aqi-tracker-1d1s.onrender.com'}`;
+Know the air around you: ${shareUrl(station.id)}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(shareText);

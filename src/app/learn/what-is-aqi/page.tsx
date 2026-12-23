@@ -4,6 +4,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { ArrowLeft, Wind, CheckCircle2, ShieldCheck, ArrowRight } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
+import { articleDates } from '@/lib/page-dates';
 
 const siteUrl = getSiteUrl();
 
@@ -43,8 +44,7 @@ export default function WhatIsAQIPage() {
         url: `${siteUrl}/icon.svg`,
       },
     },
-    datePublished: '2024-01-15T00:00:00+05:30',
-    dateModified: '2024-11-01T00:00:00+05:30',
+    ...articleDates('learn/what-is-aqi'),
     mainEntityOfPage: `${siteUrl}/learn/what-is-aqi`,
   };
 

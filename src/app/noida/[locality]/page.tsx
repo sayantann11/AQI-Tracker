@@ -13,6 +13,7 @@ import { shareQuery } from '@/lib/places';
 import { stationSearchName, stationTitle } from '@/lib/station-label';
 import { StationInsights, NearbyPlaces } from '@/components/StationInsights';
 import { getStationInsights } from '@/lib/server/station-live';
+import { homeStationHref } from '@/lib/home-link';
 
 /** Rendered per request from the current 10-minute feed window, never an old saved page. */
 export const dynamic = 'force-dynamic';
@@ -220,7 +221,7 @@ export default async function LocalityPage({ params }: LocalityPageProps) {
               <h3 className="text-lg font-bold text-white">{station.name} — {station.agency}</h3>
             </div>
             <Link
-              href={`/?station=${station.id}#live-aqi`}
+              href={homeStationHref(station.id)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold text-xs border border-emerald-500/30 transition-all self-start sm:self-auto"
             >
               <span>View Live Dashboard Feed</span>

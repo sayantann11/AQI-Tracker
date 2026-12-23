@@ -4,6 +4,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { ShieldCheck, Heart, AlertTriangle } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
+import { articleDates } from '@/lib/page-dates';
 
 const siteUrl = getSiteUrl();
 
@@ -106,8 +107,7 @@ export default function IndianAQICategoriesPage() {
         url: `${siteUrl}/icon.svg`,
       },
     },
-    datePublished: '2024-01-22T00:00:00+05:30',
-    dateModified: '2024-11-01T00:00:00+05:30',
+    ...articleDates('learn/indian-aqi-categories'),
     mainEntityOfPage: `${siteUrl}/learn/indian-aqi-categories`,
   };
 
