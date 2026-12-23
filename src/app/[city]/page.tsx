@@ -14,6 +14,7 @@ import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
 import { GRAP_STATUS } from '@/config/grap';
 import { stageInfo } from '@/lib/grap/schedule';
+import { homeStationHref } from '@/lib/home-link';
 
 /** Rendered per request from the current 10-minute feed window, never an old saved page. */
 export const dynamic = 'force-dynamic';
@@ -354,7 +355,7 @@ export default function CityPage({ params }: CityPageProps) {
                 <div className="text-[11px] font-mono text-gray-400 border-t border-white/5 pt-2 flex items-center justify-between">
                   <span>GPS: {station.latitude.toFixed(4)}°N, {station.longitude.toFixed(4)}°E</span>
                   <Link
-                    href={`/?station=${station.id}#live-aqi`}
+                    href={homeStationHref(station.id)}
                     className="text-emerald-400 hover:underline font-semibold"
                   >
                     View Live Feed →

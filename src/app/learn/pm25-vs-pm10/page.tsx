@@ -4,6 +4,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Activity, ShieldAlert, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
+import { articleDates } from '@/lib/page-dates';
 
 const siteUrl = getSiteUrl();
 
@@ -43,8 +44,7 @@ export default function PM25vsPM10Page() {
         url: `${siteUrl}/icon.svg`,
       },
     },
-    datePublished: '2024-01-20T00:00:00+05:30',
-    dateModified: '2024-11-01T00:00:00+05:30',
+    ...articleDates('learn/pm25-vs-pm10'),
     mainEntityOfPage: `${siteUrl}/learn/pm25-vs-pm10`,
   };
 

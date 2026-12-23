@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import sitemap from '../src/app/sitemap';
+import { sitePages } from '../src/lib/site-pages';
 import { indiaByState, siteIndex } from '../src/lib/site-index';
 import { stationSearchName, stationTitle } from '../src/lib/station-label';
 import { stationSentences } from '../src/lib/aqi/station-insights';
@@ -23,16 +23,16 @@ describe('site index', () => {
   const india = indiaByState().flatMap((g) => g.cities.map((c) => c.href));
   const linked = new Set([...siteIndex().flatMap((c) => [c.href, ...c.stations.map((x) => x.href), ...c.areas.map((x) => x.href)]), ...india]);
 
-  it('links every city, station and area page in the sitemap, so none is an orphan', () => {
+  it('links every city, station and area page in the sitemaps, so none is an orphan', () => {
     const cities = [...siteIndex().map((c) => c.href), ...india];
-    const paths = sitemap().map((e) => e.url.replace(BASE, ''));
+    const paths = sitePages().map((e) => e.url.replace(BASE, ''));
     const live = paths.filter((p) => cities.some((c) => p === c || p.startsWith(`${c}/`)));
     expect(live.length).toBeGreaterThan(400);
     expect(live.filter((p) => !linked.has(p))).toEqual([]);
   });
 
-  it('links nothing that is missing from the sitemap', () => {
-    const urls = new Set(sitemap().map((e) => e.url));
+  it('links nothing that is missing from the sitemaps', () => {
+    const urls = new Set(sitePages().map((e) => e.url));
     expect([...linked].filter((p) => !urls.has(`${BASE}${p}`))).toEqual([]);
   });
 

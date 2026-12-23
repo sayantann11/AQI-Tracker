@@ -1,22 +1,42 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEFAULT_SITE_URL } from '@/lib/site';
+import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
+import { stationPath } from '@/lib/localities';
+import { homeStationHref } from '@/lib/home-link';
 
 /**
- * The same app also runs on Render (*.onrender.com). Every request there is sent to the same path on
- * airscope.online with a permanent redirect, so search engines merge the old copy into the real site.
- * Render's health check stays on the service so Render keeps it running.
+ * The same app also answers on Render (*.onrender.com) and on the production deployment's *.vercel.app
+ * names. Every request there is sent to the same path on airscope.online with a permanent redirect, so
+ * search engines merge those copies into the real site. Preview deployments stay reachable, and Render's
+ * health check stays on the service so Render keeps it running.
  */
-export function redirectTarget(host: string | null, pathname: string, search: string): string | null {
+export function redirectTarget(
+  host: string | null,
+  pathname: string,
+  search: string,
+  isProduction = process.env.VERCEL_ENV === 'production'
+): string | null {
   if (!host) return null;
   const h = host.toLowerCase().split(':')[0];
-  if (!h.endsWith('.onrender.com')) return null;
-  if (pathname === '/api/health') return null;
+  const isCopy = h.endsWith('.onrender.com') || (isProduction && h.endsWith('.vercel.app'));
+  if (!isCopy || pathname === '/api/health') return null;
   return `${DEFAULT_SITE_URL}${pathname}${search}`;
 }
 
+/** Links from before December 2026 opened a station as /?station=…; they now lead to the station's own page. */
+export function oldStationLink(pathname: string, params: URLSearchParams): string | null {
+  const id = pathname === '/' ? params.get('station') : null;
+  if (!id) return null;
+  const station = DELHI_NCR_STATIONS.find((s) => s.id === id);
+  return (station && stationPath(station)) ?? homeStationHref(id);
+}
+
 export function middleware(req: NextRequest) {
-  const target = redirectTarget(req.headers.get('host'), req.nextUrl.pathname, req.nextUrl.search);
-  return target ? NextResponse.redirect(target, 301) : NextResponse.next();
+  const { pathname, search, searchParams } = req.nextUrl;
+  const target = redirectTarget(req.headers.get('host'), pathname, search);
+  if (target) return NextResponse.redirect(target, 301);
+  const station = oldStationLink(pathname, searchParams);
+  return station ? NextResponse.redirect(new URL(station, req.url), 301) : NextResponse.next();
 }
 
 export const config = {

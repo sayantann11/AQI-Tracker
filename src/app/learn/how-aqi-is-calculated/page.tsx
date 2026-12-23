@@ -4,6 +4,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Calculator, ArrowRight, BookOpen } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
+import { articleDates } from '@/lib/page-dates';
 
 const siteUrl = getSiteUrl();
 
@@ -52,8 +53,7 @@ export default function HowAQIIsCalculatedPage() {
         url: `${siteUrl}/icon.svg`,
       },
     },
-    datePublished: '2024-01-25T00:00:00+05:30',
-    dateModified: '2024-11-01T00:00:00+05:30',
+    ...articleDates('learn/how-aqi-is-calculated'),
     mainEntityOfPage: `${siteUrl}/learn/how-aqi-is-calculated`,
   };
 

@@ -91,6 +91,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://basemaps.cartocdn.com" />
         <link rel="dns-prefetch" href="https://photon.komoot.io" />
+        <link rel="alternate" type="application/atom+xml" title="AirScope India: new and updated pages" href="/feed.xml" />
         <AdScript />
         <script
           type="application/ld+json"

@@ -4,6 +4,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Wind, ArrowRight, ShieldCheck } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
+import { articleDates } from '@/lib/page-dates';
 
 const siteUrl = getSiteUrl();
 
@@ -43,8 +44,7 @@ export default function DelhiPollutionGuidePage() {
         url: `${siteUrl}/icon.svg`,
       },
     },
-    datePublished: '2024-02-05T00:00:00+05:30',
-    dateModified: '2024-11-01T00:00:00+05:30',
+    ...articleDates('learn/delhi-pollution-guide'),
     mainEntityOfPage: `${siteUrl}/learn/delhi-pollution-guide`,
   };
 

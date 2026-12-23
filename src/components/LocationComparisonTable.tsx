@@ -12,6 +12,9 @@ interface LocationComparisonTableProps {
   onToggleFavorite: (id: string) => void;
 }
 
+/** Rows shown before "Show all": the full list is more than 100 stations and made up half of the homepage. */
+const FIRST_ROWS = 12;
+
 type SortField = 'aqi' | 'name' | 'city' | 'pm25';
 type SortOrder = 'asc' | 'desc';
 
@@ -27,6 +30,7 @@ export const LocationComparisonTable: React.FC<LocationComparisonTableProps> = (
   const [sortField, setSortField] = useState<SortField>('aqi');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const cities = ['All', 'Delhi', 'Noida', 'Greater Noida', 'Gurugram', 'Faridabad', 'Ghaziabad'];
 
@@ -73,6 +77,8 @@ export const LocationComparisonTable: React.FC<LocationComparisonTableProps> = (
         return 0;
       });
   }, [stations, cityFilter, search, showFavoritesOnly, favorites, sortField, sortOrder]);
+
+  const visibleStations = showAll ? processedStations : processedStations.slice(0, FIRST_ROWS);
 
   return (
     <section id="comparison" className="py-12 border-b border-white/10">
@@ -139,7 +145,8 @@ export const LocationComparisonTable: React.FC<LocationComparisonTableProps> = (
         </div>
 
         {/* Comparison Table */}
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0e141f] shadow-xl">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0e141f] shadow-xl">
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-white/10 bg-[#111722]/80 text-gray-400 uppercase font-mono text-[11px]">
@@ -194,7 +201,7 @@ export const LocationComparisonTable: React.FC<LocationComparisonTableProps> = (
                   </td>
                 </tr>
               ) : (
-                processedStations.map((station) => {
+                visibleStations.map((station) => {
                   const isSelected = station.id === selectedStationId;
                   const isFav = favorites.includes(station.id);
                   const cat = station.category;
@@ -309,6 +316,17 @@ export const LocationComparisonTable: React.FC<LocationComparisonTableProps> = (
               )}
             </tbody>
           </table>
+          </div>
+          {processedStations.length > FIRST_ROWS && (
+            <button
+              type="button"
+              onClick={() => setShowAll(!showAll)}
+              aria-expanded={showAll}
+              className="w-full border-t border-white/10 py-3.5 text-sm font-semibold text-emerald-400 hover:bg-white/5 transition-colors"
+            >
+              {showAll ? `Show the first ${FIRST_ROWS} only` : `Show all ${processedStations.length} stations`}
+            </button>
+          )}
         </div>
       </div>
     </section>

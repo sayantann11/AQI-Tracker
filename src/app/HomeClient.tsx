@@ -39,12 +39,15 @@ export function HomeClient({
   initialCompact,
   directory,
   india,
+  quickAnswers,
 }: {
   initialCompact: CompactResponse | null;
   /** Server-rendered links to every city and station page */
   directory?: React.ReactNode;
   /** Server-rendered national ranking block */
   india?: React.ReactNode;
+  /** Server-rendered links to the pages that answer common questions */
+  quickAnswers?: React.ReactNode;
 }) {
   // The server sends a smaller copy of the live data; the static text it leaves out is put back here.
   const initialData = useMemo(() => expandResponse(initialCompact), [initialCompact]);
@@ -297,6 +300,8 @@ export function HomeClient({
         <AdSlot slotId="hero-leaderboard-top" format="leaderboard" />
 
         {india}
+
+        {quickAnswers}
 
         {/* Monitored Pollutant Cards */}
         {currentStation && <PollutantCards station={currentStation} />}
