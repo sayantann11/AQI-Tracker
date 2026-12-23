@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getSnapshotForTarget } from '@/lib/server/live';
 import { cigarettesPerDay, findBestWindow, formatHour } from '@/lib/aqi/exposure';
+import { cacheFor } from '@/lib/server/card-cache';
 import { SITE_URL } from '@/lib/site';
 
 // Node runtime: the forecast reader is WebAssembly, which edge functions can't load at run time
@@ -26,7 +27,7 @@ function fallbackCard(width: number, height: number, og: boolean) {
         <div style={{ display: 'flex', fontSize: og ? 28 : 38, color: '#9ca3af' }}>Official CPCB station data | {host}</div>
       </div>
     ),
-    { width, height, headers: { 'Cache-Control': 'public, s-maxage=60' } }
+    { width, height, headers: cacheFor('public, s-maxage=60') }
   );
 }
 
@@ -111,7 +112,7 @@ export async function GET(request: Request) {
       height,
       // Drawing a card is the most expensive thing the server does. Link previews (og) mostly go to crawlers and
       // print the time of the reading, so they keep longer than the card a visitor downloads.
-      headers: { 'Cache-Control': `public, ${og ? 's-maxage=3600, stale-while-revalidate=10800' : 's-maxage=300, stale-while-revalidate=300'}` },
+      headers: cacheFor(og ? 'public, s-maxage=3600, stale-while-revalidate=10800' : 'public, s-maxage=300, stale-while-revalidate=300'),
     }
   );
 }

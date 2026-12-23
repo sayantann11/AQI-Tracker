@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { cardFonts } from '@/lib/server/card-fonts';
+import { cacheFor } from '@/lib/server/card-cache';
 import { SITE_URL } from '@/lib/site';
 import { defaultRival, longDate, monthName, overPercent, pmColor, versusLine, worstMonth, yearFor, YEAR_CITIES, YEAR_META } from '@/lib/year-in-air';
 
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   const width = og ? 1200 : 1080;
   const height = og ? 630 : 1920;
   const size = { width, height, fonts: await cardFonts() };
-  const headers = { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' };
+  const headers = cacheFor('public, max-age=3600, s-maxage=86400');
   const base = {
     width: '100%', height: '100%', display: 'flex', flexDirection: 'column' as const, justifyContent: 'space-between' as const,
     background: 'linear-gradient(180deg, #1c1410 0%, #0c0a09 70%)', color: 'white', fontFamily: 'Inter',
