@@ -4,6 +4,7 @@ import Link from '@/components/Link';
 const QUESTIONS = [
   { href: '/bs4-car-allowed-in-delhi-today', q: 'Is my BS3 or BS4 car allowed in Delhi today?' },
   { href: '/grap', q: 'Which GRAP stage is in force, and what is banned?' },
+  { href: '/what-time-is-aqi-lowest', q: 'What time of day is the AQI lowest?' },
   { href: '/aqi-to-cigarettes', q: 'How many cigarettes is today’s air?' },
   { href: '/cleanest-cities-in-india', q: 'Which Indian cities have the cleanest air?' },
   { href: '/most-polluted-areas-today', q: 'Which Delhi NCR areas are worst right now?' },

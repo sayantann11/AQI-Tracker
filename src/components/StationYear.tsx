@@ -61,7 +61,10 @@ export function StationYear({ station }: { station: StationMetadata }) {
 
         <div className="min-w-0 space-y-5">
           <h2 className="text-base font-bold text-white">What time is the AQI lowest in {name}?</h2>
-          <p className="text-sm text-gray-300 leading-relaxed">{winterHoursSentence(name, y)}</p>
+          <p className="text-sm text-gray-300 leading-relaxed">
+            {winterHoursSentence(name, y)}{' '}
+            <Link href="/what-time-is-aqi-lowest" className="text-emerald-400 hover:underline">Why the time of day matters</Link>
+          </p>
           <HoursChart hours={y.winterHours} caption="Average winter PM2.5 by hour, µg/m³." />
         </div>
       </div>

@@ -3,6 +3,7 @@ import Link from '@/components/Link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { BookOpen, ShieldCheck, Activity, Wind, AlertTriangle, ArrowRight, HelpCircle } from 'lucide-react';
+import { CITY_HOURS } from '@/lib/city-hours';
 import { getSiteUrl } from '@/lib/site';
 
 const siteUrl = getSiteUrl();
@@ -87,6 +88,13 @@ const ARTICLES = [
     readTime: '6 min read',
     category: 'Regional Analysis',
   },
+];
+
+const DATA_PAGES = [
+  { href: '/what-time-is-aqi-lowest', title: 'What time is the AQI lowest?', text: `The best and worst hours of the day in ${CITY_HOURS.length} cities.` },
+  { href: '/aqi-to-cigarettes', title: 'AQI to cigarettes', text: 'What today’s air equals in cigarettes.' },
+  { href: '/cleanest-cities-in-india', title: 'Cleanest cities in India', text: 'Ranked by a year of measured PM2.5.' },
+  { href: '/year-in-air-2026', title: 'Year in Air 2026', text: 'How polluted your city was, month by month.' },
 ];
 
 export default function LearnIndexPage() {
@@ -174,6 +182,18 @@ export default function LearnIndexPage() {
             );
           })}
         </div>
+
+        <section aria-labelledby="data-pages" className="space-y-4">
+          <h2 id="data-pages" className="text-xl font-bold text-white">Answers from official readings</h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
+            {DATA_PAGES.map((p) => (
+              <li key={p.href} className="border-t border-white/10 py-3">
+                <Link href={p.href} className="font-semibold text-white hover:text-emerald-400">{p.title}</Link>
+                <span className="block text-sm text-gray-400">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* Live Data CTA */}
         <div className="p-8 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-[#0e141f] to-cyan-500/10 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">

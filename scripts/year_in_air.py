@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds src/lib/fixtures/year-in-air-2026.json for /year-in-air-2026
-and station-year-2026.json for the Delhi NCR station pages.
+"""Builds src/lib/fixtures/year-in-air-2026.json for /year-in-air-2026, station-year-2026.json for the Delhi NCR
+station pages and city-hours-2026.json for /what-time-is-aqi-lowest and the city pages.
 
 Source: PM2.5 readings of India's official CPCB-network stations for 2026, as archived by OpenAQ
 (public bucket openaq-data-archive, no key needed).
@@ -273,6 +273,67 @@ def build_stations(src, last):
     print(len(out), "station pages written, ranked among", len(ranked))
 
 
+SEASONS = {"winter": WINTER, "summer": ("03", "04", "05", "06"), "rain": ("07", "08", "09")}
+
+
+def clock_shape(hours, days):
+    """Mean PM2.5 at each hour of the day over `days`, or None when an hour has no readings."""
+    clock = collections.defaultdict(list)
+    for k, v in hours.items():
+        if k[:10] in days:
+            clock[int(k[11:])].append(v)
+    return [statistics.fmean(clock[n]) for n in range(24)] if len(clock) == 24 else None
+
+
+def build_hours(src, last):
+    """PM2.5 by hour of the day in each season.
+
+    One faulty monitor can bend a city's plain average, so each monitor is first compared only with its own mean.
+    It counts if it has 40 days in the season and its odd and even days show the same daily pattern. The city's
+    pattern is the median of its monitors, at the level of their average.
+    """
+    locs, hours = json.load(open(f"{src}/locs.json")), json.load(open(f"{src}/hours.json"))
+    by_name = collections.defaultdict(list)
+    for c in registry():
+        by_name[norm(c[1])].append(c)
+    city = collections.defaultdict(lambda: collections.defaultdict(list))
+    used = set()
+    for i, h in hours.items():
+        c = city_of(locs[i], by_name) if i in locs and AGENCY.search(locs[i]["name"].strip()) else None
+        if not c or not h:
+            continue
+        h = clean(h)
+        valid = station_days(h, last)
+        for season, months in SEASONS.items():
+            days = sorted(d for d in valid if d[5:7] in months)
+            if len(days) < 40:
+                continue
+            odd, even, every = (clock_shape(h, set(d)) for d in (days[::2], days[1::2], days))
+            if not odd or not even or min(statistics.pstdev(odd), statistics.pstdev(even)) == 0:
+                continue
+            if statistics.correlation(odd, even) < 0.7:
+                continue
+            mean = statistics.fmean(every)
+            city[c][season].append((mean, [v / mean for v in every]))
+            if season == "winter":
+                used.add(i)
+    out = []
+    for c, seasons in city.items():
+        if not seasons["winter"]:
+            continue
+        row = dict(key=c[0], name=c[2], state=c[3], stations=len(seasons["winter"]))
+        for season in SEASONS:
+            if seasons[season]:
+                level = statistics.fmean(m for m, _ in seasons[season])
+                row[season] = [round(level * statistics.median(shape[n] for _, shape in seasons[season])) for n in range(24)]
+        out.append(row)
+    out.sort(key=lambda c: c["name"])
+    meta = dict(year=YEAR, start=f"{YEAR}-01-01", end=last, stations=len(used))
+    with open(f"{ROOT}/city-hours-{YEAR}.json", "w") as f:
+        f.write('{"meta":' + json.dumps(meta) + ',"cities":[\n' + ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in out) + "\n]}\n")
+    print(len(out), "cities with hours of the day, from", len(used), "stations")
+
+
 def build(src, last):
     locs, hours = json.load(open(f"{src}/locs.json")), json.load(open(f"{src}/hours.json"))
     by_name = collections.defaultdict(list)
@@ -324,3 +385,4 @@ if __name__ == "__main__":
     else:
         build(sys.argv[2], sys.argv[3])
         build_stations(sys.argv[2], sys.argv[3])
+        build_hours(sys.argv[2], sys.argv[3])

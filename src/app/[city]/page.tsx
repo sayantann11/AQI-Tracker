@@ -12,6 +12,7 @@ import { shareQuery } from '@/lib/places';
 import { stationSearchName } from '@/lib/station-label';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
+import { CityHours } from '@/components/CityHours';
 import { GRAP_STATUS } from '@/config/grap';
 import { stageInfo } from '@/lib/grap/schedule';
 import { homeStationHref } from '@/lib/home-link';
@@ -365,6 +366,8 @@ export default function CityPage({ params }: CityPageProps) {
             ))}
           </div>
         </div>
+
+        <CityHours cityKey={cityKey} name={cityInfo.name} />
 
         {/* Areas without their own station */}
         {cityAreas.length > 0 && (

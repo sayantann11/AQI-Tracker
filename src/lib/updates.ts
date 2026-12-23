@@ -1,6 +1,7 @@
 import { GRAP_STATUS } from '@/config/grap';
 import { lastReviewed } from './grap/schedule';
 import { WINTER_RULES_CHECKED } from './grap/winter-rules';
+import { CITY_HOURS } from './city-hours';
 import { DELHI_NCR_STATIONS } from './fixtures/delhi-stations';
 import { stationPath } from './localities';
 import { PAGE_DATES, STATION_HISTORY_UPDATED } from './page-dates';
@@ -37,6 +38,12 @@ export function siteUpdates(): SiteUpdate[] {
       title: 'Cleanest cities in India by AQI',
       summary: 'Cities ranked by today’s official readings and by their average PM2.5 over 2026.',
       updated: PAGE_DATES['cleanest-cities-in-india'].updated,
+    },
+    {
+      path: '/what-time-is-aqi-lowest',
+      title: 'What time is the AQI lowest in Delhi and other cities?',
+      summary: `The cleanest and worst hours of the day in ${CITY_HOURS.length} Indian cities, from a year of official hourly readings.`,
+      updated: PAGE_DATES['what-time-is-aqi-lowest'].updated,
     },
     {
       path: '/aqi-to-cigarettes',

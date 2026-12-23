@@ -1,5 +1,6 @@
 import data from './fixtures/station-year-2026.json';
-import { hourLabel, INDIA_PM25_24H_LIMIT } from './aqi/area-insights';
+import { INDIA_PM25_24H_LIMIT } from './aqi/area-insights';
+import { cleanestHours, clockLabel, dirtiestHour, spanLabel } from './aqi/hours';
 import { longDate, monthName } from './year-in-air';
 
 /** One monitor's PM2.5 over 2026. Built by scripts/year_in_air.py. */
@@ -34,23 +35,6 @@ export const stationYear = (id: string): StationYear | undefined => BY_ID.get(id
 
 const DIWALI = '2026-11-08';
 
-export interface HourSpan {
-  from: number;
-  /** Hour the span ends at, 1 to 24 */
-  to: number;
-  pm25: number;
-}
-
-/** The three hours in a row with the lowest average. */
-export function cleanestHours(hours: number[]): HourSpan {
-  let from = 0;
-  const sum = (h: number) => hours[h] + hours[h + 1] + hours[h + 2];
-  for (let h = 1; h <= 21; h++) if (sum(h) < sum(from)) from = h;
-  return { from, to: from + 3, pm25: Math.round(sum(from) / 3) };
-}
-
-export const dirtiestHour = (hours: number[]): number => hours.indexOf(Math.max(...hours));
-
 const extremes = (months: number[]) => ({
   worst: months.indexOf(Math.max(...months)),
   best: months.indexOf(Math.min(...months)),
@@ -80,5 +64,5 @@ export function yearSentences(name: string, y: StationYear): string[] {
 export function winterHoursSentence(name: string, y: StationYear): string {
   const c = cleanestHours(y.winterHours);
   const d = dirtiestHour(y.winterHours);
-  return `In January, February, November and December, the air at ${name} was usually cleanest from ${hourLabel(c.from)} to ${hourLabel(c.to % 24)}, when PM2.5 averaged ${c.pm25} µg/m³. It was worst around ${hourLabel(d)}, at ${y.winterHours[d]}. At 7 am, when many people walk, it averaged ${y.winterHours[7]}.`;
+  return `In January, February, November and December, the air at ${name} was usually cleanest from ${spanLabel(c)}, when PM2.5 averaged ${c.pm25} µg/m³. It was worst around ${clockLabel(d)}, at ${y.winterHours[d]}. At 7 am, when many people walk, it averaged ${y.winterHours[7]}.`;
 }
