@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { useAQIData } from '@/lib/hooks/useAQIData';
 import { expandResponse, type CompactResponse } from '@/lib/aqi/compact';
 import { Navigation } from '@/components/Navigation';

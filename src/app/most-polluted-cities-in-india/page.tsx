@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Share2 } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
@@ -46,7 +46,7 @@ function CityTable({ rows, caption }: { rows: IndiaCityRow[]; caption: string })
           <tr key={r.key} className="border-t border-white/10">
             <td className="py-2.5 pr-3 text-gray-400 tabular-nums">{i + 1}</td>
             <th scope="row" className="py-2.5 text-left font-semibold">
-              <Link href={`/${r.key}`} prefetch={false} className="text-white hover:text-emerald-400">{r.name}</Link>
+              <Link href={`/${r.key}`} className="text-white hover:text-emerald-400">{r.name}</Link>
               <span className="block text-xs font-normal text-gray-400">{r.state}</span>
             </th>
             <td className="py-2.5 text-right tabular-nums text-gray-300 hidden sm:table-cell">{r.pm25 ?? '–'}</td>
@@ -189,7 +189,7 @@ export default async function MostPollutedCitiesPage() {
                   <tr key={s.state} className="border-t border-white/10 text-gray-300">
                     <th scope="row" className="py-2.5 pr-3 text-left font-semibold text-white">{s.state}</th>
                     <td className="py-2.5 pr-3">
-                      <Link href={`/${s.worst.key}`} prefetch={false} className="hover:text-emerald-400">{s.worst.name}</Link> ({s.worst.aqi})
+                      <Link href={`/${s.worst.key}`} className="hover:text-emerald-400">{s.worst.name}</Link> ({s.worst.aqi})
                     </td>
                     <td className="py-2.5 text-right tabular-nums">{s.cities}</td>
                     <td className="py-2.5 pl-4 text-right tabular-nums font-bold text-white">{s.aqi}</td>

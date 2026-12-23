@@ -19,6 +19,12 @@ const nextConfig = {
         async headers() {
           return [
             {
+              // The live pages are the same for everyone, so Vercel's CDN answers repeat visits: up to 10 minutes from
+              // its copy, and 10 more while it fetches the next one. The browser swaps in newer readings (LiveAQIFresh).
+              source: '/((?!api/|_next/|.*\\.).*)',
+              headers: [{ key: 'Vercel-CDN-Cache-Control', value: 'max-age=600, stale-while-revalidate=600' }],
+            },
+            {
               source: '/embed/:kind/:id',
               headers: [
                 { key: 'Content-Security-Policy', value: 'frame-ancestors *' },

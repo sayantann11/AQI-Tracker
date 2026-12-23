@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 
 export interface PickerCity {
   key: string;
@@ -40,7 +40,6 @@ export function YearCityPicker({ cities, popular }: { cities: PickerCity[]; popu
             <li key={c.key}>
               <Link
                 href={`/year-in-air-2026/${c.key}`}
-                prefetch={false}
                 className="block h-full rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-3"
               >
                 <span className="block font-semibold text-white">{c.name}</span>

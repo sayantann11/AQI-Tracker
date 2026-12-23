@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import type { AQISnapshot } from '@/lib/server/live';
 import { activityAdvice, cigarettesPerDay, findBestWindow, formatHour, whoMultiple, type Light } from '@/lib/aqi/exposure';
 import { ShareCardButtons } from './ShareCardButtons';

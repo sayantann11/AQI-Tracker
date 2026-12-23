@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Wind, Search, Navigation2, Menu, X, BookOpen, RefreshCw } from 'lucide-react';
 
 interface NavigationProps {

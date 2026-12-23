@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { ShopLinks } from '@/components/ShopLinks';
 import type { StationMeasurement } from '@/types/aqi';
 import { Navigation } from '@/components/Navigation';

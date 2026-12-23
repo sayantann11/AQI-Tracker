@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import type { StationMetadata } from '@/lib/fixtures/delhi-stations';
 import { ESTIMATE_RADIUS_KM, hasStationNearby, localityPath, nearestStations, routedLocalities } from '@/lib/localities';
 import { stationSearchName } from '@/lib/station-label';

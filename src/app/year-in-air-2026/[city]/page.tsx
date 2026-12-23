@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
@@ -129,7 +129,7 @@ export default function YearCityPage({ params }: Props) {
               <ul className="flex flex-wrap gap-x-5 gap-y-2">
                 {inState.map((r) => (
                   <li key={r.key}>
-                    <Link href={`/year-in-air-2026/${r.key}`} prefetch={false} className="text-stone-200 hover:text-orange-300 underline decoration-stone-600 underline-offset-4">
+                    <Link href={`/year-in-air-2026/${r.key}`} className="text-stone-200 hover:text-orange-300 underline decoration-stone-600 underline-offset-4">
                       {r.name}
                     </Link>
                   </li>

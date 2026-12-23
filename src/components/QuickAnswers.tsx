@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 
 const QUESTIONS = [
   { href: '/bs4-car-allowed-in-delhi-today', q: 'Is my BS3 or BS4 car allowed in Delhi today?' },
@@ -39,7 +39,7 @@ export function QuickAnswers() {
         <ul className="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
           {QUESTIONS.map((x) => (
             <li key={x.href} className="border-t border-white/10">
-              <Link href={x.href} prefetch={false} className="flex items-center justify-between gap-4 py-3 text-white hover:text-emerald-400">
+              <Link href={x.href} className="flex items-center justify-between gap-4 py-3 text-white hover:text-emerald-400">
                 <span className="font-semibold">{x.q}</span>
                 <span aria-hidden="true" className="text-emerald-400">→</span>
               </Link>
@@ -51,7 +51,7 @@ export function QuickAnswers() {
           {AREAS.map((a, i) => (
             <React.Fragment key={a.href}>
               {i > 0 && ' · '}
-              <Link href={a.href} prefetch={false} className="text-gray-200 underline decoration-white/20 underline-offset-4 hover:text-emerald-400">
+              <Link href={a.href} className="text-gray-200 underline decoration-white/20 underline-offset-4 hover:text-emerald-400">
                 {a.name}
               </Link>
             </React.Fragment>

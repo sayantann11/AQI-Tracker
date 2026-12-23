@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import type { StationMetadata } from '@/lib/fixtures/delhi-stations';
 import { INDIA_PM25_24H_LIMIT } from '@/lib/aqi/area-insights';
 import { stationSearchName } from '@/lib/station-label';

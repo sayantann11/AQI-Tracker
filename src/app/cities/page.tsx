@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { getSiteUrl } from '@/lib/site';
@@ -27,7 +27,6 @@ function Links({ heading, links }: { heading: string; links: PageLink[] }) {
           <li key={l.href}>
             <Link
               href={l.href}
-              prefetch={false}
               className="inline-block px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200"
             >
               {l.name}

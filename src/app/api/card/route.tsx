@@ -109,7 +109,9 @@ export async function GET(request: Request) {
     {
       width,
       height,
-      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300' },
+      // Drawing a card is the most expensive thing the server does. Link previews (og) mostly go to crawlers and
+      // print the time of the reading, so they keep longer than the card a visitor downloads.
+      headers: { 'Cache-Control': `public, ${og ? 's-maxage=3600, stale-while-revalidate=10800' : 's-maxage=300, stale-while-revalidate=300'}` },
     }
   );
 }

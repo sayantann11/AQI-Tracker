@@ -1,6 +1,8 @@
 # Tells search engines that the site changed:
-#   - IndexNow sends every page to Bing, Yandex and the others that take part (Google does not). The key is
-#     public by design: it only proves that the sender controls the site, which serves it as a file.
+#   - IndexNow sends pages to Bing, Yandex and the others that take part (Google does not): after a deploy the ones
+#     that /feed.xml says changed since yesterday, once a week all of them. They fetch every page they are sent, and
+#     each fetch counts towards the hosting limits. The key is public by design: it only proves that the sender
+#     controls the site, which serves it as a file.
 #   - WebSub tells Google's hub that /feed.xml has news, which is the way Google documents for pushing changes.
 name: IndexNow
 on:
@@ -21,12 +23,20 @@ jobs:
       - name: Wait for the production deploy
         if: github.event_name == 'push'
         run: sleep 240
-      - name: Submit every sitemap URL
+      - name: Submit the pages
         run: |
           curl -fsS --retry 5 --retry-delay 30 --retry-all-errors "$SITE/$KEY.txt" | grep -qx "$KEY"
-          for f in sitemap.xml sitemap-more.xml; do
-            curl -fsS --retry 3 "$SITE/$f" | grep -oP '(?<=<loc>)[^<]+'
-          done > urls.txt
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            export TZ=Asia/Kolkata
+            days="$(date +%F)|$(date -d yesterday +%F)"
+            curl -fsS --retry 3 "$SITE/feed.xml" -o feed.xml
+            grep -ozP "<id>\K[^<]+(?=</id>\s*<updated>($days)T)" feed.xml | tr '\0' '\n' | grep -v '/feed.xml$' > urls.txt || true
+            [ -s urls.txt ] || { echo "No page changed"; exit 0; }
+          else
+            for f in sitemap.xml sitemap-more.xml; do
+              curl -fsS --retry 3 "$SITE/$f" | grep -oP '(?<=<loc>)[^<]+'
+            done > urls.txt
+          fi
           echo "$(wc -l < urls.txt) URLs"
           test -s urls.txt
           jq -Rn --arg key "$KEY" --arg site "$SITE" \
