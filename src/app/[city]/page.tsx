@@ -1,24 +1,23 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from '@/components/Link';
-import { DELHI_NCR_STATIONS, POPULAR_UNMONITORED_LOCALITIES } from '@/lib/fixtures/delhi-stations';
+import { DELHI_NCR_STATIONS } from '@/lib/fixtures/delhi-stations';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
-import { MapPin, ShieldCheck, ArrowLeft, Wind } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Wind } from 'lucide-react';
 import { getSiteUrl } from '@/lib/site';
 import { LiveAQISection } from '@/components/addons/LiveAQISection';
-import { CITY_ROUTE, localityPath, stationPath } from '@/lib/localities';
+import { CITY_ROUTE } from '@/lib/localities';
 import { placeMetadata } from '@/lib/page-metadata';
-import { stationSearchName } from '@/lib/station-label';
 import { OTHER_CITY_BY_KEY } from '@/lib/fixtures/other-cities';
 import { OtherCityPage } from '@/components/OtherCityPage';
+import { CityAreaTable } from '@/components/CityAreaTable';
 import { CityHours } from '@/components/CityHours';
 import { TenDayForecast } from '@/components/TenDayForecast';
 import { forecastLink } from '@/lib/forecast-cities';
 import { cityTenDay } from '@/lib/server/ten-day';
 import { GRAP_STATUS } from '@/config/grap';
 import { stageInfo } from '@/lib/grap/schedule';
-import { homeStationHref } from '@/lib/home-link';
 
 /** Rendered per request from the newest copy of the feed, never an old saved page. */
 export const dynamic = 'force-dynamic';
@@ -196,11 +195,7 @@ export default function CityPage({ params }: CityPageProps) {
     notFound();
   }
 
-  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en', { numeric: true });
-  const cityAreas = POPULAR_UNMONITORED_LOCALITIES.filter((u) => CITY_ROUTE[u.city] === cityKey).sort(byName);
-
-  // Filter stations for this city
-  const cityStations = DELHI_NCR_STATIONS.filter((s) => CITY_ROUTE[s.city] === cityKey).sort(byName);
+  const cityStations = DELHI_NCR_STATIONS.filter((s) => CITY_ROUTE[s.city] === cityKey);
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -287,68 +282,9 @@ export default function CityPage({ params }: CityPageProps) {
           </p>
         </div>
 
-        {/* City Stations Grid */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-emerald-400" />
-            <span>Continuous Monitoring Stations in {cityInfo.name}</span>
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {cityStations.map((station) => (
-              <div
-                key={station.id}
-                className="p-5 rounded-2xl bg-[#0e141f] border border-white/10 hover:border-emerald-500/30 transition-all space-y-3"
-              >
-                <div className="flex items-start justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-white/5 text-gray-300 border border-white/10">
-                    Agency: {station.agency}
-                  </span>
-                  <span className="text-xs font-mono text-emerald-400">● Monitored</span>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-base text-white">
-                    <Link href={stationPath(station)} className="hover:text-emerald-400">
-                      {stationSearchName(station)} AQI
-                    </Link>
-                  </h3>
-                </div>
-
-                <div className="text-[11px] font-mono text-gray-400 border-t border-white/5 pt-2 flex items-center justify-between">
-                  <span>GPS: {station.latitude.toFixed(4)}°N, {station.longitude.toFixed(4)}°E</span>
-                  <Link
-                    href={homeStationHref(station.id)}
-                    className="text-emerald-400 hover:underline font-semibold"
-                  >
-                    View Live Feed →
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <CityAreaTable cityKey={cityKey} name={cityInfo.name} />
 
         <CityHours cityKey={cityKey} name={cityInfo.name} />
-
-        {/* Areas without their own station */}
-        {cityAreas.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-lg font-bold text-white">AQI in other {cityInfo.name} areas</h2>
-            <p className="text-xs text-gray-400">These areas have no official monitor, so we estimate their AQI from the nearest CPCB stations.</p>
-            <div className="flex flex-wrap gap-2 text-xs">
-              {cityAreas.map((u) => (
-                <Link
-                  key={u.name}
-                  href={localityPath(u)}
-                  className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200"
-                >
-                  {u.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Environmental Context Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
