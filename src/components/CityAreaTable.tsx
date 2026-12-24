@@ -46,7 +46,7 @@ export async function CityAreaTable({ cityKey, name }: { cityKey: string; name: 
             <tr>
               <th scope="col" className="px-3 sm:px-4 py-3 text-left">Area</th>
               <th scope="col" className="px-3 sm:px-4 py-3 text-right">AQI</th>
-              <th scope="col" className="hidden sm:table-cell px-4 py-3 text-right">PM2.5 (µg/m³)</th>
+              <th scope="col" className="hidden sm:table-cell px-4 py-3 text-right">PM2.5 <span className="normal-case">(µg/m³)</span></th>
               <th scope="col" className="px-3 sm:px-4 py-3 text-right">Source</th>
             </tr>
           </thead>
